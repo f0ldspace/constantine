@@ -29,7 +29,7 @@ if (!state.home) state.home = state.translation;
 for (const key of ["highlights", "bookmarks", "notes"]) if (!state[key] || typeof state[key] !== "object") state[key] = {};
 for (const key of ["recent", "searches"]) if (!Array.isArray(state[key])) state[key] = [];
 export const settings = read("bible.settings", {
-  theme: "system", daily: true, field: "", motion: "auto", lastSplash: "", compare: [], compareMode: "lang", shape: "portrait", paper: "vellum", visits: 0, installHint: false
+  theme: "system", daily: true, field: "", motion: "auto", lastSplash: "", compare: [], compareMode: "lang", shape: "portrait", paper: "vellum", art: "", visits: 0, installHint: false
 });
 export const activity = read("bible.activity", { version: 2, days: {}, seen: [], books: [] });
 export const daily = read("bible.daily", { date: "", book: "", chapter: 0, verse: 0, roll: 0 });

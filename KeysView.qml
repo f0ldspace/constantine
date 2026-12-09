@@ -37,6 +37,10 @@ Item {
     ] },
     { title: "The page", rows: [
       ["+  −", "Larger, smaller text"],
+      ["Ctrl + − 0", "The same · 0 back to 18 px"],
+      ["Ctrl wheel", "Size the text; a pinch too"],
+      ["a", "Text size and colours"],
+      ["o", "The Bible's colours or the theme's"],
       ["r", "Words of Christ in red"],
       ["s", "Reading activity"],
       ["↵ c a", "Daily verse: in · context · another"],

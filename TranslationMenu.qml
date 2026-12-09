@@ -103,7 +103,7 @@ Rectangle {
   width: languagesWidth + listWidth + Style.space(17)
   height: Math.max(tongues.implicitHeight, column.implicitHeight) + Style.space(16)
   radius: Style.cornerRadius
-  color: theme.paper
+  color: theme.raised
   border.width: Math.max(1, Style.spacing.hairline)
   border.color: theme.rule
 

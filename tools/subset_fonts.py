@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Split the website's Literata into unicode-range subsets.
+"""Split the website's Literata and Cormorant Garamond into unicode-range subsets.
 
-    python3 tools/subset_fonts.py        (needs the Python packages fonttools and brotli)
+    python3 tools/subset_fonts.py [literata|cormorant]   (needs the Python packages fonttools and brotli)
 
 The plugin's fonts/Literata*.ttf are whole fonts, about 400 KB each as woff2.
 A browser reading English needs a fifth of that, so the site serves four
@@ -12,10 +12,20 @@ Every slice keeps both variable axes and the layout features a browser turns
 on by itself (kerning, ligatures, marks, localised forms); the site asks for
 no others.
 
-It writes web/fonts/literata[-italic]-<slice>.woff2 and prints the @font-face
-rules that web/style.css carries. Run it again only when the font changes.
+Cormorant Garamond sets the verse on an artwork share card (app/share.js): the
+italic for the words, the upright for the reference. It is not in the plugin,
+so its two variable fonts are fetched once from google/fonts into
+.sources/fonts/ (git-ignored). Its licence is web/fonts/OFL-CormorantGaramond.txt.
+
+It writes web/fonts/<stem>-<slice>.woff2 and prints the @font-face rules that
+web/style.css carries. Run it again only when a font changes; name a family to
+do only that one.
 """
+import hashlib
 import os
+import sys
+import urllib.parse
+import urllib.request
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
@@ -50,10 +60,43 @@ def ranges(codes):
     return ",".join(parts)
 
 
+# A fixed commit of google/fonts, and the SHA-256 each file must have.
+GOOGLE = "https://raw.githubusercontent.com/google/fonts/28bc5f04830e4c1355ed94d407e545c36f412a9e/ofl/cormorantgaramond/"
+SHA256 = {
+    "CormorantGaramond-Italic[wght].ttf": "0f48ea6abb2084537854f7174c470991a463b13036309e3b50a81511611c530d",
+    "CormorantGaramond[wght].ttf": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0",
+}
+# key: family, weight range, (source file, style, stem) per style, and whether
+# to keep the `more` slice. Cormorant sets only the Latin and Cyrillic
+# translations, so its rest (Vietnamese, symbols) is not served.
+FAMILIES = {
+    "literata": ("Literata", "200 900", [("Literata.ttf", "normal", "literata"), ("Literata-Italic.ttf", "italic", "literata-italic")], True),
+    "cormorant": ("Cormorant Garamond", "300 700", [("CormorantGaramond[wght].ttf", "normal", "cormorant"),
+                                                    ("CormorantGaramond-Italic[wght].ttf", "italic", "cormorant-italic")], False),
+}
+
+
+def source_path(key, source):
+    if key == "literata":
+        return os.path.join(ROOT, "fonts", source)
+    path = os.path.join(ROOT, ".sources", "fonts", source)
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        urllib.request.urlretrieve(GOOGLE + urllib.parse.quote(source), path)
+    with open(path, "rb") as handle:
+        digest = hashlib.sha256(handle.read()).hexdigest()
+    if digest != SHA256[source]:
+        os.remove(path)
+        sys.exit("subset_fonts: %s does not match its SHA-256" % source)
+    return path
+
+
 def main():
     rules = []
-    for source, style, stem in (("Literata.ttf", "normal", "literata"), ("Literata-Italic.ttf", "italic", "literata-italic")):
-        path = os.path.join(ROOT, "fonts", source)
+    wanted = sys.argv[1:] or list(FAMILIES)
+    for key, source, style, stem in ((key, *face) for key in wanted for face in FAMILIES[key][2]):
+        family, weights = FAMILIES[key][:2]
+        path = source_path(key, source)
         have = set(TTFont(path).getBestCmap())
         taken, slices = set(), []
         for name, text in SLICES:
@@ -61,7 +104,8 @@ def main():
             taken |= codes
             slices.append((name, text, codes))
         rest = have - taken
-        slices.append(("more", ranges(rest), rest))
+        if FAMILIES[key][3]:
+            slices.append(("more", ranges(rest), rest))
         # Later rules win where ranges overlap, so the common slice goes last.
         for name, text, codes in reversed(slices):
             options = subset.Options()
@@ -75,7 +119,7 @@ def main():
             out = os.path.join(ROOT, "web", "fonts", f"{stem}-{name}.woff2")
             subset.save_font(font, out, options)
             print(f"# {os.path.basename(out)}: {len(codes)} characters, {os.path.getsize(out) // 1024} KB")
-            rules.append(f'@font-face {{ font-family: "Literata"; font-style: {style}; font-weight: 200 900; font-display: swap; '
+            rules.append(f'@font-face {{ font-family: "{family}"; font-style: {style}; font-weight: {weights}; font-display: swap; '
                          f'src: url(fonts/{stem}-{name}.woff2) format("woff2");\n  unicode-range: {text}; }}')
     print("\n".join(rules))
 

@@ -58,6 +58,8 @@ Item {
   // A click on a page edge or a turn of the wheel: the panel decides whether
   // that is another page or another chapter.
   signal turnRequested(int direction)
+  // Ctrl and the wheel, or a pinch: the text a step larger or smaller.
+  signal zoomRequested(int steps)
 
   // ---- The page ----------------------------------------------------------
   // Leading of 1.6 and half a line between verses: rows that stand apart.
@@ -93,6 +95,12 @@ Item {
   property var pageList: []
   property string builtKey: ""
   property int held: 0
+  // The verse the page was last kept on, and the page that put it on. Setting
+  // the text again at one size after another holds to this verse while the
+  // reader stays on that page: asking each new setting for its first verse
+  // instead would walk the page backwards, a verse or two at every size.
+  property int kept: 0
+  property int keptPage: -1
   // How many pages a spread had when the chapter was last set: what is
   // "showing" is asked of that setting, also while a new one is due.
   property int laidColumns: 1
@@ -204,6 +212,8 @@ Item {
     pages.builtKey = pages.chapterKey;
     pages.laidColumns = pages.columns;
     pages.page = pages.snap(target);
+    pages.kept = same ? anchor : 0;
+    pages.keptPage = same && anchor > 0 ? pages.page : -1;
     if (!same) pages.animate(direction);
   }
 
@@ -246,6 +256,7 @@ Item {
   // one still running from the page before, when no verse starts on it).
   function anchorVerse() {
     if (pages.selectedVerse > 0 && pages.verseShowing(pages.selectedVerse)) return pages.selectedVerse;
+    if (pages.kept > 0 && pages.keptPage === pages.page && pages.verseShowing(pages.kept)) return pages.kept;
     var first = pages.firstVerseShowing();
     if (first > 0) return first;
     var leaf = pages.pageList[pages.page];
@@ -539,13 +550,37 @@ Item {
   Edge { side: -1; anchors.left: parent.left }
   Edge { side: 1; anchors.right: parent.right }
 
+  // The wheel turns pages; with Ctrl held it sizes the text, a step a notch.
+  // Each keeps its own count of what a touchpad has scrolled so far.
   property real wheelRemainder: 0
+  property real zoomRemainder: 0
   WheelHandler {
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     onWheel: function(event) {
-      var result = Util.wheelSteps(pages.wheelRemainder, event.angleDelta.y);
-      pages.wheelRemainder = result.remainder;
-      if (result.steps !== 0) pages.turnRequested(result.steps > 0 ? -1 : 1);
+      var zooming = (event.modifiers & Qt.ControlModifier) !== 0;
+      var result = Util.wheelSteps(zooming ? pages.zoomRemainder : pages.wheelRemainder, event.angleDelta.y);
+      pages.zoomRemainder = zooming ? result.remainder : 0;
+      pages.wheelRemainder = zooming ? 0 : result.remainder;
+      if (result.steps === 0) return;
+      if (zooming) pages.zoomRequested(result.steps);
+      else pages.turnRequested(result.steps > 0 ? -1 : 1);
+    }
+  }
+
+  // A pinch on the touchpad: a step for every tenth the fingers spread or
+  // close, counted from where the last step was taken.
+  PinchHandler {
+    id: pinch
+    target: null
+    acceptedDevices: PointerDevice.TouchPad | PointerDevice.TouchScreen
+    property real taken: 1
+    onActiveChanged: taken = 1
+    onActiveScaleChanged: {
+      if (!active || activeScale <= 0) return;
+      var steps = Math.trunc(Math.log(activeScale / taken) / Math.log(1.1));
+      if (steps === 0) return;
+      taken = taken * Math.pow(1.1, steps);
+      pages.zoomRequested(steps);
     }
   }
 }

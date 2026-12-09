@@ -26,6 +26,7 @@ Panel {
     id: theme
     bar: root.bar
     serif: literata.status === FontLoader.Ready ? literata.name : theme.ui
+    followTheme: root.store.followTheme === true
     // The script follows the translation that is on the page, not the one
     // still loading.
     language: Model.translationLanguage(root.translation ? root.translation.id : root.translationId)
@@ -70,6 +71,8 @@ Panel {
   // read · daily · library · search · stats · share · keys
   property string mode: "read"
   property bool menuOpen: false
+  // The Aa popover: text size and colours.
+  property bool typeOpen: false
   property bool editingNote: false
   property string notice: ""
   // The reader opens as a card or across the whole screen, whichever the
@@ -87,6 +90,8 @@ Panel {
   property var cache: ({})
   property var cacheOrder: []
   property var flow: null
+  // The pages themselves, for a preview or a test to ask where they are.
+  readonly property alias pageView: pages
   property var searchIndex: null
   property string searchIndexId: ""
 
@@ -100,6 +105,7 @@ Panel {
       notes: {},
       redLetters: false,
       fontSize: 18,
+      followTheme: false,
       tracking: true,
       fullscreen: false,
       recent: []
@@ -192,7 +198,8 @@ Panel {
       next.bookmarks = saved.bookmarks || {};
       next.notes = saved.notes || {};
       next.redLetters = saved.redLetters === true;
-      next.fontSize = Math.max(14, Math.min(30, parseInt(saved.fontSize, 10) || 18));
+      next.fontSize = Model.clamp(parseInt(saved.fontSize, 10) || root.standardFont, root.smallestFont, root.largestFont);
+      next.followTheme = saved.followTheme === true;
       next.tracking = saved.tracking !== false;
       next.fullscreen = saved.fullscreen === true;
       var recent = Array.isArray(saved.recent) ? saved.recent : [];
@@ -235,6 +242,7 @@ Panel {
       notes: root.store.notes,
       redLetters: root.store.redLetters === true,
       fontSize: root.store.fontSize,
+      followTheme: root.store.followTheme === true,
       tracking: root.store.tracking !== false,
       fullscreen: root.store.fullscreen === true,
       recent: root.store.recent || []
@@ -655,10 +663,45 @@ Panel {
     root.say(root.store.redLetters ? "Words of Christ in red" : "Words of Christ in black");
   }
 
-  function adjustFont(delta) {
-    var size = Model.clamp((root.store.fontSize || 18) + delta, 14, 30);
-    if (size === root.store.fontSize) return;
-    root.update({ fontSize: size });
+  // ---- Text size and colours -------------------------------------------
+  // The size is in pixels of Literata, a step at a time: + and −, Ctrl with
+  // them or with the wheel, a pinch, and the Aa in the header all end here.
+  // The page is set again at the new size and stays on its verse (Pages).
+  readonly property int smallestFont: 14
+  readonly property int largestFont: 30
+  readonly property int standardFont: 18
+  readonly property int fontSize: root.store.fontSize || root.standardFont
+
+  function setFont(size) {
+    var next = Model.clamp(Math.round(size), root.smallestFont, root.largestFont);
+    if (next === root.fontSize) {
+      if (size > root.largestFont) root.say(next + " px · the largest");
+      else if (size < root.smallestFont) root.say(next + " px · the smallest");
+      return;
+    }
+    root.update({ fontSize: next });
+    root.say(next + " px");
+  }
+
+  function adjustFont(delta) { root.setFont(root.fontSize + delta); }
+
+  function resetFont() {
+    if (root.fontSize === root.standardFont) root.say(root.standardFont + " px");
+    else root.setFont(root.standardFont);
+  }
+
+  // The Bible's own colours, or the Omarchy theme's as they are.
+  function setFollowTheme(follow) {
+    if ((root.store.followTheme === true) === follow) return;
+    root.update({ followTheme: follow });
+    root.say(follow ? "The colours of the Omarchy theme" : "The Bible's own colours");
+  }
+
+  function toggleType() {
+    var next = !root.typeOpen;
+    root.menuOpen = false;
+    root.typeOpen = next;
+    root.focusKeys();
   }
 
   // ---- Fullscreen ------------------------------------------------------
@@ -835,6 +878,7 @@ Panel {
 
   function setMode(next) {
     root.menuOpen = false;
+    root.typeOpen = false;
     root.editingNote = false;
     root.mode = next;
     if (next !== "library" && next !== "search") root.focusKeys();
@@ -860,6 +904,7 @@ Panel {
   // list of languages itself.
   function openMenu(languages) {
     translationMenu.show(languages === true);
+    root.typeOpen = false;
     root.menuOpen = true;
     root.focusKeys();
   }
@@ -872,6 +917,7 @@ Panel {
   function back() {
     if (root.editingNote) { root.cancelNote(); return; }
     if (root.menuOpen) { root.menuOpen = false; return; }
+    if (root.typeOpen) { root.typeOpen = false; return; }
     if (root.mode === "library") { libraryView.back(); return; }
     if (root.mode !== "read") { root.setMode("read"); return; }
     if (root.fullscreen) { root.toggleFullscreen(false); return; }
@@ -882,6 +928,11 @@ Panel {
     if (root.menuOpen) {
       if (dy) translationMenu.move(dy);
       else translationMenu.side(dx);
+      return;
+    }
+    if (root.typeOpen) {
+      // Sideways sizes the text, as the two letters in the popover do.
+      if (dx) root.adjustFont(dx);
       return;
     }
     if (root.mode === "read") {
@@ -899,6 +950,7 @@ Panel {
 
   function handleReturn() {
     if (root.menuOpen) translationMenu.activate();
+    else if (root.typeOpen) root.typeOpen = false;
     else if (root.mode === "read") { if (root.selectedVerse > 0) root.copyVerse(); }
     else if (root.mode === "daily") splash.activate();
     else if (root.mode === "library") libraryView.activate();
@@ -908,16 +960,28 @@ Panel {
 
   function handleSpace(modifiers) {
     if (root.menuOpen) translationMenu.activate();
+    else if (root.typeOpen) root.typeOpen = false;
     else if (root.mode === "read") root.turnPage(modifiers & Qt.ShiftModifier ? -1 : 1);
     else if (root.mode === "daily") splash.activate();
     else if (root.mode === "library") libraryView.activate();
   }
 
-  function handleText(text) {
+  function handleText(text, modifiers) {
+    // Ctrl with a key is a chord of its own (handleKey), never the bare key:
+    // Ctrl+0 resets the text size and must not clear a highlight.
+    if (modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier)) return;
     var key = text.toLowerCase();
     if (root.menuOpen) {
       if (key === "t") translationMenu.move(text === "T" ? -1 : 1);
       else if (text === "L") translationMenu.side(-1);
+      return;
+    }
+    if (root.typeOpen) {
+      if (text === "+" || text === "=") root.adjustFont(1);
+      else if (text === "-" || text === "_") root.adjustFont(-1);
+      else if (text === "0") root.resetFont();
+      else if (key === "o") root.setFollowTheme(root.store.followTheme !== true);
+      else if (key === "a") root.typeOpen = false;
       return;
     }
     if (root.mode === "library") { libraryView.typed(text); return; }
@@ -956,6 +1020,8 @@ Panel {
     else if (key === "r") root.toggleRedLetters();
     else if (key === "f") root.toggleFullscreen();
     else if (key === "i") root.openShare();
+    else if (key === "a") root.toggleType();
+    else if (key === "o") root.setFollowTheme(root.store.followTheme !== true);
     else if (text === "+" || text === "=") root.adjustFont(1);
     else if (text === "-" || text === "_") root.adjustFont(-1);
     else if (text === "[") root.stepChapter(-1);
@@ -969,7 +1035,16 @@ Panel {
 
   // Keys the catcher has no name for.
   function handleKey(event) {
-    if (root.mode !== "read" || root.menuOpen) return;
+    if (root.mode !== "read") return;
+    // Ctrl with + (or the = it shares a key with), − and 0: the text a step
+    // larger, a step smaller, and back to the size it came at.
+    if ((event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.MetaModifier))) {
+      if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) { root.adjustFont(1); event.accepted = true; }
+      else if (event.key === Qt.Key_Minus || event.key === Qt.Key_Underscore) { root.adjustFont(-1); event.accepted = true; }
+      else if (event.key === Qt.Key_0 || event.key === Qt.Key_ParenRight) { root.resetFont(); event.accepted = true; }
+      return;
+    }
+    if (root.menuOpen || root.typeOpen) return;
     if (event.key === Qt.Key_PageDown) { root.turnPage(1); event.accepted = true; }
     else if (event.key === Qt.Key_PageUp) { root.turnPage(-1); event.accepted = true; }
     else if (event.key === Qt.Key_Home) { pages.showPage(0); event.accepted = true; }
@@ -989,6 +1064,7 @@ Panel {
     } else {
       root.editingNote = false;
       root.menuOpen = false;
+      root.typeOpen = false;
       root.mode = "read";
       root.notice = "";
       root.saveState();
@@ -1166,6 +1242,13 @@ Panel {
     contentHeight: root.fullscreen
       ? panel.availableCardHeight
       : panel.fittedContentHeight(Style.space(640))
+    // The line around the panel: the Omarchy theme's when its colours are
+    // followed, and otherwise one mixed from the Bible's own paper and ink.
+    borderSpec: {
+      var spec = Border.surfaceSpec("popups", "border", Commons.Color.popups.border, Math.max(1, Style.space(2)));
+      return theme.followTheme ? spec
+        : { color: theme.edge, widths: spec.widths, gradient: { colors: [], angle: 0, enabled: false } };
+    }
 
     Rectangle {
       anchors.fill: parent
@@ -1196,7 +1279,7 @@ Panel {
           else if (root.mode === "library") libraryView.focusList();
           else if (root.mode === "read" && !root.menuOpen) root.switchPanel(direction);
         }
-        onTextKey: function(text) { root.handleText(text) }
+        onTextKey: function(text, modifiers) { root.handleText(text, modifiers) }
       }
 
       // The verse of the day, across the whole panel and under its chrome.
@@ -1322,7 +1405,19 @@ Panel {
               onClicked: root.menuOpen ? root.menuOpen = false : root.openMenu()
             }
 
-            Item { width: Style.space(6); height: 1 }
+            // Text size and colours, as the website's type sheet.
+            ToolButton {
+              anchors.verticalCenter: parent.verticalCenter
+              iconText: "Aa"
+              fontFamily: theme.serif
+              fontSize: Style.font.body
+              size: Style.space(30) | 1
+              tooltipText: root.typeOpen ? "" : "Text size and colours (a)"
+              lit: root.typeOpen
+              onClicked: root.toggleType()
+            }
+
+            Item { width: Style.space(4); height: 1 }
 
             // The morning star, drawn rather than set: the icon font has a
             // sun, which says weather, and no day star.
@@ -1441,8 +1536,8 @@ Panel {
               chapterHead: root.singleChapter ? ""
                 : (theme.language === "en" ? (root.book === "psa" ? "Psalm " : "Chapter ") + root.chapter
                   : Model.chapterLabel(root.translation, root.book, root.chapter))
-              fontSize: Math.round((root.store.fontSize || 18) * theme.scale)
-              columns: root.fullscreen && width >= (root.store.fontSize || 18) * 70 + Style.space(100) ? 2 : 1
+              fontSize: Math.round(root.fontSize * theme.scale)
+              columns: root.fullscreen && width >= root.fontSize * 70 + Style.space(100) ? 2 : 1
               selectedVerse: root.selectedVerse
               highlights: root.verseHighlights
               bookmarks: root.verseBookmarks
@@ -1452,6 +1547,7 @@ Panel {
               onVerseClicked: function(number) { root.selectVerse(root.selectedVerse === number ? 0 : number); root.focusKeys(); }
               onVerseDoubleClicked: function(number) { root.selectVerse(number); root.copyVerse(); }
               onTurnRequested: function(direction) { root.turnPage(direction) }
+              onZoomRequested: function(steps) { root.adjustFont(steps) }
             }
 
             Text {
@@ -1553,8 +1649,8 @@ Panel {
           // The translations, under the name that opens them.
           MouseArea {
             anchors.fill: parent
-            visible: root.menuOpen
-            onClicked: { root.menuOpen = false; root.focusKeys(); }
+            visible: root.menuOpen || root.typeOpen
+            onClicked: { root.menuOpen = false; root.typeOpen = false; root.focusKeys(); }
           }
 
           TranslationMenu {
@@ -1574,6 +1670,31 @@ Panel {
             onPicked: function(id) { root.pickTranslation(id) }
 
             Behavior on opacity { NumberAnimation { duration: Style.duration(root.menuOpen ? 140 : 90); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+          }
+
+          // The size of the text and its colours, under the Aa.
+          TypeMenu {
+            id: typeMenu
+            visible: opacity > 0
+            opacity: root.typeOpen ? 1 : 0
+            scale: root.typeOpen ? 1 : 0.97
+            transformOrigin: Item.TopRight
+            anchors.right: parent.right
+            anchors.rightMargin: frame.margin
+            anchors.top: parent.top
+            anchors.topMargin: Style.space(6)
+            theme: theme
+            fontSize: root.fontSize
+            smallest: root.smallestFont
+            largest: root.largestFont
+            standard: root.standardFont
+            followTheme: theme.followTheme
+            onStepped: function(delta) { root.adjustFont(delta); root.focusKeys(); }
+            onResetRequested: { root.resetFont(); root.focusKeys(); }
+            onFollowPicked: function(follow) { root.setFollowTheme(follow); root.focusKeys(); }
+
+            Behavior on opacity { NumberAnimation { duration: Style.duration(root.typeOpen ? 140 : 90); easing.type: Easing.OutCubic } }
             Behavior on scale { NumberAnimation { duration: Style.duration(140); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
           }
         }

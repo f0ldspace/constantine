@@ -4,7 +4,8 @@
 import { M, $, $$, esc, icon, state, settings, activity, save, saveSettings, applyAppearance, isPlain, needScript, needNames, langOf, toast, copyText, whenLabel, SIZES, Sims } from "./core.js";
 import * as data from "./data.js";
 import { view, go, openSheet, closeSheets, backSheet, silent, setTranslation, translationForBook, selection, selectionLabel, selectionText, refreshChapter, redrawLayer, linkTo, here } from "./app.js";
-import { drawCard, cardBlob, SHAPES } from "./share.js";
+import { drawCard, paintCard, cardBlob, artFrame, SHAPES } from "./share.js";
+import * as Art from "./art.js";
 import { installKind, install } from "./pwa.js";
 
 function title(text, sub, back) {
@@ -472,20 +473,176 @@ function share(body) {
   const numbers = selection();
   const label = selectionLabel(numbers), text = selectionText(numbers), lang = langOf(view.tid);
   const place = Object.assign(here(), { verse: numbers[0], end: numbers[numbers.length - 1] });
-  const card = () => ({ text: text, reference: label, name: view.tr.name, lang: lang, rtl: M.isRtl(view.tid), shape: settings.shape, paper: settings.paper });
+  // The reader's pictures: `arts` is null until they have been read from the
+  // device, `art` is the one in use and `picture` its decoded image.
+  let arts = null, art = null, picture = null, busy = false, gone = false;
+  const onArt = () => settings.paper === "art";
+  const card = (hold) => ({
+    text: text, reference: label, name: view.tr.name, abbrev: M.translationAbbrev(view.tid), lang: lang, rtl: M.isRtl(view.tid), shape: settings.shape, paper: settings.paper,
+    art: onArt() && art && picture ? { image: picture, look: art.look } : null, hold: !!hold
+  });
   const opt = (name, labelText, items, current) => '<div class="opt"><div class="eyebrow">' + labelText + "</div><div>" +
     items.map((item) => chip(item[1], item[0] === current, 'data-opt="' + name + '" data-value="' + item[0] + '"')).join("") + "</div></div>";
-  function draw() {
-    body.innerHTML = title("Share", "", "Verse") + '<div class="stage"><canvas id="card" role="img" aria-label="' + esc(label) + '"></canvas></div>' +
-      '<div class="pad" style="padding-top: 8px">' + opt("shape", "Shape", [["portrait", "Portrait"], ["square", "Square"], ["story", "Story"]], settings.shape) +
-      opt("paper", "Paper", [["vellum", "Vellum"], ["ink", "Ink"]], settings.paper) +
-      '<div class="btns"><button type="button" class="btn solid" data-do="share">' + icon("share", 18) + " Share image</button>" +
-      '<div><button type="button" class="btn" data-do="save">' + icon("image", 17) + ' Save</button><button type="button" class="btn" data-do="copy">' + icon("copy", 17) + " Copy text</button></div></div></div>";
-    drawCard($("#card", body), card());
+  const canvas = () => $("#card", body);
+
+  function artPanel() {
+    if (!onArt()) return "";
+    const tiles = (arts || []).map((row) => '<div class="tile' + (art && row.id === art.id ? " on" : "") + '"><button type="button" data-art="' + row.id + '" aria-pressed="' + (art && row.id === art.id ? "true" : "false") +
+      '" aria-label="Use this picture"><img src="' + Art.thumbUrl(row) + '" alt="" draggable="false"></button>' +
+      (art && row.id === art.id ? '<button type="button" class="rm" data-art-remove="' + row.id + '" aria-label="Remove this picture">' + icon("close", 13, 2) + "</button>" : "") + "</div>").join("");
+    const look = art && art.look;
+    return '<div class="strip"><button type="button" class="tile add" data-art-add aria-label="Add a picture">' + icon("image", 20) + "<span>Add</span></button>" + tiles + "</div>" +
+      (look ? opt("place", "Words", [["auto", "Auto"], ["top", "Top"], ["middle", "Middle"], ["bottom", "Bottom"]], look.place) +
+        opt("tone", "Ink", [["auto", "Auto"], ["light", "Light"], ["dark", "Dark"]], look.tone) +
+        '<div class="opt zoom"><div class="eyebrow">Zoom</div><div class="size"><input type="range" id="zoom" min="1" max="3" step="0.01" value="' + look.zoom + '" aria-label="Zoom the picture" style="--at: ' + (look.zoom - 1) / 2 * 100 + '%"></div></div>' : "") +
+      '<p class="quiet artnote">' + (look ? "Drag the picture to place it. " : "") + "Your pictures stay on this device. Nothing is uploaded.</p>";
   }
+  function stage() {
+    if (!onArt() || (art && picture)) return '<div class="stage' + (onArt() ? " art" : "") + '"><canvas id="card" role="img" aria-label="' + esc(label) + '"' + (onArt() ? ' title="Drag to place the picture"' : "") + "></canvas></div>";
+    if (arts === null || art || busy) return '<div class="stage"><div class="artwait" role="status">' + (busy ? "Preparing the picture…" : "") + "</div></div>";
+    return '<div class="stage"><button type="button" class="artdrop" data-art-add>' + icon("image", 26, 1.3) +
+      "<b>Set the verse on a painting</b><span>Choose a painting or a photograph of your own, drop one here, or paste it.</span><i>Choose a picture</i></button></div>";
+  }
+  function draw() {
+    const ready = !onArt() || (art && picture);
+    body.innerHTML = title("Share", "", "Verse") + stage() +
+      '<div class="pad" style="padding-top: 8px">' + opt("shape", "Shape", [["portrait", "Portrait"], ["square", "Square"], ["story", "Story"]], settings.shape) +
+      opt("paper", "Paper", [["vellum", "Vellum"], ["ink", "Ink"], ["art", "Artwork"]], settings.paper) + artPanel() +
+      '<input type="file" id="artfile" accept="image/*" multiple hidden>' +
+      '<div class="btns"><button type="button" class="btn solid" data-do="share"' + (ready ? "" : " disabled") + ">" + icon("share", 18) + " Share image</button>" +
+      '<div><button type="button" class="btn" data-do="save"' + (ready ? "" : " disabled") + ">" + icon("image", 17) + ' Save</button><button type="button" class="btn" data-do="copy">' + icon("copy", 17) + " Copy text</button></div></div></div>";
+    if (canvas()) drawCard(canvas(), card());
+    if (canvas() && onArt()) gestures(canvas());
+    const zoom = $("#zoom", body);
+    if (zoom) {
+      zoom.addEventListener("input", () => { setZoom(+zoom.value, true); });
+      zoom.addEventListener("change", () => { settle(); });
+    }
+    $("#artfile", body).addEventListener("change", (event) => { addFiles(Array.from(event.target.files || [])); event.target.value = ""; });
+  }
+  function redraw() {
+    if (gone) return;
+    const top = body.scrollTop;
+    draw();
+    body.scrollTop = top;
+  }
+
+  // ---- The reader's pictures
+  async function use(row) {
+    art = row || null; picture = null;
+    settings.art = row ? row.id : "";
+    saveSettings();
+    if (row) {
+      redraw();
+      try { const image = await Art.image(row); if (art === row) picture = image; }
+      catch (error) { if (art === row) { art = null; toast("That picture could not be opened"); } }
+    }
+    redraw();
+  }
+  async function addFiles(files) {
+    files = files.filter((file) => /^image\//.test(file.type) || !file.type);
+    if (!files.length || gone) return;
+    if (!onArt()) { settings.paper = "art"; saveSettings(); }
+    busy = true; redraw();
+    let added = null, failed = 0;
+    for (const file of files.slice(0, 12)) {
+      try { added = await Art.add(file); (arts || (arts = [])).unshift(added); } catch (error) { failed++; }
+    }
+    busy = false;
+    if (failed) toast(failed === files.length ? "That file could not be read as a picture" : "Some files could not be read as pictures");
+    if (added) await use(added); else redraw();
+  }
+  async function removeArt(id) {
+    await Art.remove(id);
+    arts = (arts || []).filter((row) => row.id !== id);
+    if (art && art.id === id) await use(arts[0] || null); else redraw();
+  }
+
+  // ---- Placing the picture: drag to move it, pinch or wheel or the slider to zoom.
+  let frameAsked = 0, saving = 0, unsaved = null;
+  function repaint() {
+    if (frameAsked) return;
+    frameAsked = requestAnimationFrame(() => { frameAsked = 0; if (canvas() && art && picture) paintCard(canvas(), card(true)); });
+  }
+  function settle() {
+    if (canvas() && art && picture) { cancelAnimationFrame(frameAsked); frameAsked = 0; paintCard(canvas(), card()); }
+    clearTimeout(saving);
+    unsaved = art;
+    saving = setTimeout(flush, 400);
+  }
+  function flush() { clearTimeout(saving); if (unsaved) Art.saveLook(unsaved); unsaved = null; }
+  function setZoom(value, fromSlider) {
+    if (!art) return;
+    art.look.zoom = Math.min(3, Math.max(1, value));
+    const zoom = $("#zoom", body);
+    if (zoom) { if (!fromSlider) zoom.value = art.look.zoom; zoom.style.setProperty("--at", (art.look.zoom - 1) / 2 * 100 + "%"); }
+    repaint();
+  }
+  function gestures(el) {
+    const fingers = new Map();
+    let spread = 0, wheeling = 0;
+    const moveBy = (dx, dy) => {
+      const k = el.width / el.getBoundingClientRect().width, size = Art.sizeOf(picture), frame = artFrame(el.width, el.height, size[0], size[1], art.look);
+      if (frame.w > el.width + 1) art.look.fx = Math.min(1, Math.max(0, art.look.fx - dx * k / (frame.w - el.width)));
+      if (frame.h > el.height + 1) art.look.fy = Math.min(1, Math.max(0, art.look.fy - dy * k / (frame.h - el.height)));
+      repaint();
+    };
+    const gap = () => { const p = Array.from(fingers.values()); return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y); };
+    el.addEventListener("pointerdown", (event) => {
+      if (!art || !picture) return;
+      try { el.setPointerCapture(event.pointerId); } catch (error) { /* not capturable */ }
+      fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (fingers.size === 2) spread = gap();
+      el.classList.add("held");
+    });
+    el.addEventListener("pointermove", (event) => {
+      const was = fingers.get(event.pointerId);
+      if (!was || !art || !picture) return;
+      const now = { x: event.clientX, y: event.clientY };
+      fingers.set(event.pointerId, now);
+      if (fingers.size === 1) moveBy(now.x - was.x, now.y - was.y);
+      else if (fingers.size === 2) {
+        const next = gap();
+        if (spread > 0) setZoom(art.look.zoom * next / spread);
+        spread = next;
+        moveBy((now.x - was.x) / 2, (now.y - was.y) / 2);
+      }
+    });
+    const lift = (event) => {
+      if (!fingers.delete(event.pointerId)) return;
+      if (!fingers.size) { el.classList.remove("held"); settle(); }
+    };
+    el.addEventListener("pointerup", lift);
+    el.addEventListener("pointercancel", lift);
+    el.addEventListener("wheel", (event) => {
+      if (!art || !picture) return;
+      event.preventDefault();
+      setZoom(art.look.zoom * Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : 0.0016)));
+      clearTimeout(wheeling);
+      wheeling = setTimeout(settle, 220);
+    }, { passive: false });
+  }
+
+  // Drop a picture anywhere on the sheet, or paste one while it is open.
+  const hasFiles = (event) => event.dataTransfer && Array.from(event.dataTransfer.types || []).indexOf("Files") >= 0;
+  body.ondragover = ((event) => { if (hasFiles(event)) { event.preventDefault(); event.dataTransfer.dropEffect = "copy"; body.classList.add("dropping"); } });
+  body.ondragleave = (event) => { if (!body.contains(event.relatedTarget)) body.classList.remove("dropping"); };
+  body.ondrop = ((event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    body.classList.remove("dropping");
+    const files = Art.filesIn(event.dataTransfer);
+    if (files.length) addFiles(files); else toast("That is not a picture");
+  });
+  const onPaste = (event) => {
+    const files = Art.filesIn(event.clipboardData);
+    if (files.length) { event.preventDefault(); addFiles(files); }
+  };
+  document.addEventListener("paste", onPaste);
+
   const fileName = () => label.replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase() + "-" + M.translationAbbrev(view.tid).toLowerCase() + ".png";
   async function saveImage() {
-    const blob = await cardBlob($("#card", body));
+    const blob = await cardBlob(canvas());
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = fileName();
@@ -497,10 +654,20 @@ function share(body) {
     const target = event.target;
     if (target.closest("[data-close]")) return closeSheets();
     if (target.closest("[data-back]")) return backSheet("verse", { v: numbers.join(",") });
+    if (target.closest("[data-art-add]")) return $("#artfile", body).click();
+    const removal = target.closest("[data-art-remove]"), pick = target.closest("[data-art]");
+    if (removal) return removeArt(removal.dataset.artRemove);
+    if (pick) { const row = (arts || []).find((item) => item.id === pick.dataset.art); if (row && row !== art) use(row); return; }
     const option = target.closest("[data-opt]");
-    if (option) { settings[option.dataset.opt] = option.dataset.value; saveSettings(); draw(); return; }
+    if (option) {
+      const name = option.dataset.opt;
+      if (name === "place" || name === "tone") { if (!art) return; art.look[name] = option.dataset.value; Art.saveLook(art); }
+      else { settings[name] = option.dataset.value; saveSettings(); }
+      if (!ensure()) redraw();
+      return;
+    }
     const action = target.closest("[data-do]");
-    if (!action) return;
+    if (!action || action.disabled) return;
     const words = text + "\n— " + label + " (" + M.translationAbbrev(view.tid) + ")";
     if (action.dataset.do === "copy") {
       toast(await copyText(words + "\n" + linkTo(place)) ? "Copied with a link" : "Could not copy");
@@ -508,7 +675,7 @@ function share(body) {
       saveImage();
     } else {
       try {
-        const file = new File([await cardBlob($("#card", body))], fileName(), { type: "image/png" });
+        const file = new File([await cardBlob(canvas())], fileName(), { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: label, text: words });
         else if (navigator.share) await navigator.share({ title: label, text: words, url: linkTo(place) });
         else saveImage();
@@ -516,6 +683,20 @@ function share(body) {
     }
   };
   draw();
+  // On Artwork, the picture last used (or the newest) is opened when it is wanted.
+  function ensure() {
+    if (!onArt() || !arts || picture) return false;
+    const row = art || arts.find((item) => item.id === settings.art) || arts[0];
+    if (!row) return false;
+    use(row);
+    return true;
+  }
+  Art.list().catch(() => []).then((rows) => {
+    if (gone) return;
+    arts = rows;
+    if (!ensure() && onArt()) redraw();
+  });
+  return { cleanup: () => { gone = true; document.removeEventListener("paste", onPaste); flush(); } };
 }
 
 // ================================================================ Settings

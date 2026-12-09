@@ -304,6 +304,26 @@ h3.sec .count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12e
 .stage { margin: 12px 22px 0; padding: 26px 0; border-radius: 12px; background: var(--sunken); border: 1px solid var(--rule); background-image: radial-gradient(120% 90% at 75% 10%, rgba(235, 64, 52, 0.12), transparent 60%); display: flex; justify-content: center; }
 .stage canvas { display: block; height: 352px; max-height: 44vh; width: auto; max-width: calc(100% - 40px); border-radius: 4px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.85); }
 .opt { display: flex; align-items: center; justify-content: space-between; height: 48px; } .opt > div { display: flex; gap: 6px; }
+/* The reader's own artwork behind the verse (app/art.js, app/share.js) */
+.stage.art canvas { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; } .stage.art canvas.held { cursor: grabbing; }
+.dropping .stage { outline: 2px dashed var(--accent); outline-offset: -7px; }
+.btn:disabled { opacity: 0.36; cursor: default; }
+.artwait { height: 352px; max-height: 44vh; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--faint); }
+.artdrop { width: calc(100% - 44px); min-height: 300px; padding: 30px 22px; border-radius: 10px; border: 1px dashed rgba(var(--inkrgb), 0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; color: var(--soft); transition: border-color 0.2s, background 0.2s; }
+.artdrop:hover, .dropping .artdrop { border-color: rgba(var(--inkrgb), 0.6); background: rgba(var(--inkrgb), 0.03); }
+.artdrop b { font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.15; letter-spacing: -0.015em; color: var(--ink); margin-top: 4px; }
+.artdrop span { font-size: 13.5px; line-height: 1.5; color: var(--faint); max-width: 250px; text-wrap: balance; }
+.artdrop i { font-style: normal; display: inline-flex; align-items: center; height: 40px; padding: 0 20px; margin-top: 8px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500; }
+.strip { display: flex; gap: 12px; margin: 2px -22px 0; padding: 8px 22px 10px; overflow-x: auto; scrollbar-width: none; } .strip::-webkit-scrollbar { display: none; }
+.tile { position: relative; flex: none; width: 58px; height: 58px; }
+.tile > button:first-child { display: block; width: 100%; height: 100%; border-radius: 10px; overflow: hidden; border: 1px solid var(--rule2); }
+.tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tile.on > button:first-child { outline: 2px solid var(--ink); outline-offset: 2px; }
+.tile .rm { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--bg); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.tile.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 10px; border: 1px dashed rgba(var(--inkrgb), 0.34); color: var(--soft); }
+.tile.add span { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; }
+.opt.zoom .size { flex: 1; max-width: 236px; margin-left: 24px; }
+.artnote { margin-top: 8px; font-size: 12.5px; }
 
 /* Settings */
 .set .eyebrow { margin: 18px 0 2px; }
