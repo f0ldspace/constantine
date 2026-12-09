@@ -145,7 +145,8 @@ Library.qml          books by canon section, filter, chapter grid, recents
 Splash.qml           verse of the day: the words, the veil, the way in
 Emergence.qml        the field behind it, one item a point
 Emergence.js         its simulations: fireflies, flocking, motes
-Daystar.qml          the mark of the verse of the day
+Daystar.qml          the glyph of the verse of the day
+Dove.qml             the app's mark: the dove
 SearchView.qml       search
 ActivityView.qml     reading activity and the tracking switch
 ShareView.qml        verse card preview; ShareCard.qml is the card that is saved

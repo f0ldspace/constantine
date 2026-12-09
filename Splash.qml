@@ -163,10 +163,10 @@ Item {
       Behavior on y { NumberAnimation { duration: Style.duration(splash.shown ? 260 : 0); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
     }
 
-    Daystar {
+    Dove {
       anchors.horizontalCenter: parent.horizontalCenter
       size: Style.space(splash.fullscreen ? 44 : 36)
-      rings: true
+      ring: true
       color: splash.theme.accent
     }
 

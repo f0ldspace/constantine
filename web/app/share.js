@@ -1,6 +1,6 @@
 // The share card: the verse on Vellum or Ink, drawn on a canvas so it can be
 // shared or saved as an image. Proportions follow the design's 264 × 352 card.
-import { PAPER, SCRIPT_FONT, isPlain } from "./core.js";
+import { PAPER, SCRIPT_FONT, isPlain, DOVE, DOVE_TALL, DOVE_MID } from "./core.js";
 
 export const SHAPES = { portrait: [1080, 1440], square: [1080, 1080], story: [1080, 1920] };
 const SERIF = '"Literata", Georgia, serif', MONO = '"JetBrains Mono", ui-monospace, monospace';
@@ -29,18 +29,14 @@ function paint(canvas, card) {
   context.fillStyle = c.bg; context.fillRect(0, 0, width, height);
   context.strokeStyle = c.edge; context.lineWidth = 2; context.strokeRect(1, 1, width - 2, height - 2);
 
-  // The star in its two rings.
+  // The dove in its dotted ring.
   const top = (card.shape === "story" ? 70 : 30) * s, mark = 38 * s, k = mark / 40, cx = width / 2, cy = top + mark / 2;
   context.strokeStyle = c.ink; context.lineWidth = 0.7 * k;
   context.globalAlpha = 0.3; context.setLineDash([1.2 * k, 3.2 * k]); context.beginPath(); context.arc(cx, cy, 19 * k, 0, Math.PI * 2); context.stroke();
-  context.globalAlpha = 0.5; context.setLineDash([]); context.beginPath(); context.arc(cx, cy, 13 * k, 0, Math.PI * 2); context.stroke();
-  context.globalAlpha = 1; context.fillStyle = c.ink; context.beginPath();
-  context.moveTo(cx, cy - 8 * k);
-  context.quadraticCurveTo(cx + 1.5 * k, cy - 1.5 * k, cx + 6.4 * k, cy);
-  context.quadraticCurveTo(cx + 1.5 * k, cy + 1.5 * k, cx, cy + 8 * k);
-  context.quadraticCurveTo(cx - 1.5 * k, cy + 1.5 * k, cx - 6.4 * k, cy);
-  context.quadraticCurveTo(cx - 1.5 * k, cy - 1.5 * k, cx, cy - 8 * k);
-  context.fill();
+  context.globalAlpha = 1; context.setLineDash([]); context.fillStyle = c.ink;
+  const d = k * DOVE_TALL / 100;
+  context.save(); context.translate(cx - DOVE_MID[0] * d, cy - DOVE_MID[1] * d); context.scale(d, d);
+  context.fill(new Path2D(DOVE)); context.restore();
 
   // The reference and the translation's name sit at the foot.
   const bottom = height - (card.shape === "story" ? 64 : 22) * s;
@@ -67,7 +63,7 @@ function paint(canvas, card) {
   context.textAlign = card.rtl ? "right" : "left";
   context.fillText(card.reference, card.rtl ? start + refWidth : start + dash, refY);
 
-  // The words, as large as fit between the star and the reference.
+  // The words, as large as fit between the dove and the reference.
   const areaTop = top + mark + 14 * s, areaBottom = refY - 14 * s - 16 * s, room = areaBottom - areaTop, measure = width - 52 * s;
   const leading = plain ? 1.75 : 1.42;
   let size = (card.shape === "story" ? 21 : 18) * s * (plain && card.lang !== "zh" ? 1.1 : 1), lines = [];

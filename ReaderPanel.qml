@@ -1049,7 +1049,16 @@ Panel {
     bar: root.bar
     foreground: root.barForeground
     tooltipText: "Bible · " + (root.selectedVerse > 0 ? root.selectedReference : root.chapterTitle)
-    text: ""
+    // The dove, in the bar's own colour and at the height of its icons.
+    iconComponent: Component {
+      Item {
+        Dove {
+          anchors.centerIn: parent
+          size: Style.bar.iconSize
+          color: button.active && button.useActiveColor ? button.activeColor : button.foreground
+        }
+      }
+    }
     onPressed: function(button) {
       if (button === Qt.LeftButton) root.toggle();
       else if (button === Qt.MiddleButton) root.copyReference();
@@ -1315,8 +1324,8 @@ Panel {
 
             Item { width: Style.space(6); height: 1 }
 
-            // The morning star of the splash, drawn rather than set: the
-            // icon font has a sun, which says weather, and no day star.
+            // The morning star, drawn rather than set: the icon font has a
+            // sun, which says weather, and no day star.
             ToolButton {
               id: dailyButton
               anchors.verticalCenter: parent.verticalCenter
