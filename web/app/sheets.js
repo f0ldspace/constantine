@@ -606,7 +606,23 @@ function licences(body) {
   };
 }
 
+// ================================================================ Keys
+// Every key the pages answer to, in the order a reader meets them (the
+// plugin's own list, less what only a desktop panel has).
+const KEYS = [
+  ["Pages", [["Space → l PgDn", "Next page, then the next chapter"], ["⇧Space ← h PgUp", "Previous page"], ["Home  End", "First and last page"], ["[  ]", "Previous, next chapter"], ["{  }", "Previous, next book"]]],
+  ["Finding", [["c  g", "Library of books"], ["/", "Search, or go to a reference"], ["d", "Verse of the day"], ["t", "Translation"], ["L", "Language"]]],
+  ["A verse", [["j k ↓ ↑", "Next, previous verse"], ["1–6  0", "Highlight · clear it"], ["b", "Bookmark"], ["n", "Write a note"], ["y  ↵", "Copy with its reference"], ["i", "Share as a card"]]],
+  ["The page", [["+  −", "Larger, smaller text"], ["r", "Words of Christ in red"], ["?", "These keys"], ["Esc", "Back, then close"]]]
+];
+function keysSheet(body) {
+  body.innerHTML = title("Keys", "The wheel and the page's edges turn the page too. In a script read right to left, ← is the way on.") + '<div class="pad keys">' +
+    KEYS.map((group) => '<div class="eyebrow">' + group[0] + "</div>" + group[1].map((row) => '<div class="tip"><code>' + esc(row[0]) + "</code><span>" + esc(row[1]) + "</span></div>").join("")).join("") + "</div>";
+  body.onclick = (event) => { if (event.target.closest("[data-close]")) closeSheets(); };
+}
+
 export const SHEETS = {
+  keys: { render: keysSheet },
   library: { render: library },
   chapters: { render: chapters },
   search: { render: search, keepFocus: true },

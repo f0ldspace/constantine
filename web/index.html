@@ -32,6 +32,8 @@
     for (var i = 0; i < metas.length; i++) metas[i].content = want === "light" ? "#f4efe4" : "#0f0e0c";
   } else want = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
   root.dataset.theme = want;
+  // A screen the size of a desk's reads in pages (app/pages.js keeps this in step).
+  if (window.matchMedia && matchMedia("(min-width: 1024px) and (min-height: 600px)").matches) root.classList.add("desk");
   var at = /^#\/([a-z0-9]+)\/([a-z0-9]+)(\/|$)/.exec(location.hash) || [], ok = /^[a-z0-9]+$/;
   var tid = at[1] || state.translation || "kjv", book = at[2] || (state.last || {}).book || "jhn";
   if (!ok.test(tid) || !ok.test(book)) return;
@@ -48,6 +50,7 @@
 <link rel="modulepreload" href="app/core.js">
 <link rel="modulepreload" href="app/app.js">
 <link rel="modulepreload" href="app/data.js">
+<link rel="modulepreload" href="app/pages.js">
 <link rel="modulepreload" href="app/sheets.js">
 <link rel="modulepreload" href="app/splash.js">
 <link rel="modulepreload" href="app/share.js">

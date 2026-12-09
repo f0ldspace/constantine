@@ -373,8 +373,100 @@ h3.sec .count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12e
 #toast { position: fixed; left: 50%; bottom: calc(var(--bottom) + 76px); z-index: 20; transform: translate(-50%, 12px); max-width: calc(100% - 40px); padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.3s var(--ease); }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ---- A desk's screen: the chapter on pages (app/pages.js) ------------------ */
+/* html.desk is set where the window is at least 1024 by 600. The chapter is
+   set on pages between the plugin's header and footer; the phone's bar of
+   places moves into the header. Nothing above this line changes for it. */
+html.desk { --head: 66px; --bar: 52px; }
+html.desk, html.desk body { height: 100%; overflow: hidden; }
+html.desk .head { max-width: none; padding: 4px 16px 0 28px; padding-inline: calc(28px + var(--left)) calc(16px + var(--right)); }
+html.desk .head-title .eyebrow { font-size: 10px; letter-spacing: 0.16em; }
+html.desk .head-tools { gap: 0; }
+html.desk .pill-hit { margin-inline-end: 10px; }
+.tool { width: 40px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--soft); }
+.tool:hover, .aa:hover, .edge:hover, html.desk .step:hover:not(:disabled), .was:hover, .hintkey:hover, .hintkey:hover b { color: var(--ink); }
+
+html.desk #reader { position: fixed; top: calc(var(--head) + var(--top) + 1px); bottom: calc(var(--bar) + var(--bottom) + 1px); left: 0; right: 0;
+  max-width: none; min-height: 0; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.spread { flex: 1; min-height: 0; display: flex; }
+.edge { flex: none; width: 60px; display: flex; align-items: center; justify-content: center; color: var(--faint); transition: color 0.15s; }
+.edge:disabled { opacity: 0.2; cursor: default; }
+.leaves { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: flex-start; gap: var(--fold, 0px); padding-top: 30px; overflow: hidden; }
+.leaf { flex: none; width: calc(var(--leaf, 560px) + 20px); height: var(--pageh, 100%); }
+.leaf.blank { visibility: hidden; }
+.win { overflow: hidden; padding: 0 10px; }
+.leaf .chapter { position: relative; will-change: auto; }
+.leaf .off { visibility: hidden; }
+.folio { flex: none; height: 36px; line-height: 30px; text-align: center; font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; color: var(--faint); }
+
+/* The document: every line on the one line height, so a page breaks on it. */
+html.desk .v .n { width: var(--num, 25px); font-family: var(--serif); font-size: calc(var(--fs) * var(--scr-scale) * 0.72); line-height: var(--line); font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+html.desk .v .n i { top: calc(var(--line) - 2px); }
+html.desk .v .t { line-height: var(--line); }
+html.desk .v:hover:not(.on) { background: var(--wash); }
+html.desk .v.at:not(.on) { background: var(--wash); box-shadow: inset 2px 0 0 var(--accent); }
+html.desk [dir="rtl"] .v.at:not(.on) { box-shadow: inset -2px 0 0 var(--accent); }
+html.desk .heading, html.desk .heading.l3 { line-height: var(--line); padding-inline-start: calc(var(--num, 25px) + 10px); }
+html.desk .colophon { margin: 12px 0 0; margin-inline-start: calc(var(--num, 25px) + 10px); line-height: var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.desk .opener { align-items: flex-start; justify-content: flex-end; min-height: var(--line); padding: 0 0 10px; padding-inline-start: calc(var(--num, 25px) + 10px); }
+html.desk .opener .eyebrow { font-size: 10.5px; line-height: 14px; letter-spacing: 0.16em; }
+html.desk .opener .name { font-size: 40px; line-height: 46px; margin-top: 10px; text-align: start; }
+html.desk .opener .rule { width: 46px; margin-top: 12px; }
+html.desk .opener .source { line-height: 16px; margin-top: 12px; text-align: start; }
+html.desk .opener .chead { font-family: var(--label-font); font-size: 12px; line-height: 18px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--soft); }
+html.desk .opener.first .chead { margin-top: 30px; }
+html.desk .opener .source + .chead, html.desk .opener .chead + .source { margin-top: 12px; }
+html.desk [data-plain] .opener .chead { font-size: 15px; letter-spacing: 0; text-transform: none; }
+
+/* The footer: the chapters on either side by name, the way back, two keys. */
+html.desk #bar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+html.desk #bar::before { display: none; }
+html.desk .bar { max-width: none; padding: 0 20px; padding-inline: calc(20px + var(--left)) calc(20px + var(--right)); gap: 16px; }
+html.desk .step { flex: 1 1 0; min-width: 0; height: 40px; gap: 6px; font-size: 15px; font-style: italic; }
+html.desk .step span { overflow: hidden; text-overflow: ellipsis; }
+html.desk [data-plain] .step { font-style: normal; }
+.mid { flex: none; display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--faint); white-space: nowrap; }
+.mid i { font-style: normal; }
+.was { display: flex; align-items: center; gap: 7px; height: 36px; margin-right: 22px; color: var(--soft); font-weight: 600; }
+.was svg { color: var(--faint); }
+.hintkey { height: 36px; color: var(--faint); }
+.hintkey b { font-weight: 400; color: var(--soft); }
+
+/* A selected verse: its sheet is the footer's height, so it covers no text. */
+html.desk .shade { display: none; }
+html.desk .sheet.s-verse { top: auto; max-width: none; max-height: none; height: calc(var(--bar) + var(--bottom) + 1px); border-radius: 0; border-inline: 0; box-shadow: none; }
+html.desk .s-verse .grab, html.desk .s-verse .hint, html.desk .s-verse .notepeek { display: none; }
+html.desk .s-verse .sheet-body { display: flex; align-items: center; gap: 6px; height: var(--bar); flex: none; padding: 0 8px 0 28px; overflow: hidden; }
+html.desk .s-verse .vs-head { display: contents; }
+html.desk .s-verse .vs-head div { flex: 0 1 auto; margin-right: 14px; }
+html.desk .s-verse .vs-head b { font-size: 17px; }
+html.desk .s-verse .x { order: 9; }
+html.desk .s-verse .dots { flex: none; padding: 0; }
+html.desk .s-verse .dot { width: 34px; height: 40px; }
+html.desk .s-verse .dot span { width: 20px; height: 20px; }
+html.desk .s-verse .dot svg { width: 22px; height: 22px; }
+html.desk .s-verse .acts { flex: none; margin: 0 0 0 auto; padding: 0; border: 0; gap: 2px; }
+html.desk .s-verse .act { flex: none; flex-direction: row; height: 36px; padding: 0 10px; gap: 7px; border-radius: 8px; }
+html.desk .s-verse .act:hover, html.desk .s-verse .dot:hover, html.desk .s-verse .x:hover { background: var(--wash); border-radius: 8px; }
+html.desk .s-verse .act svg { width: 18px; height: 18px; }
+html.desk .s-verse .act span { font-size: 12.5px; }
+html.desk .sheet:focus-visible { outline: none; }
+.keys .eyebrow { margin: 20px 0 2px; }
+.keys .tip { height: 38px; } .keys .tip code { width: 168px; flex: none; }
+
 /* ---- Still: reduced motion, by the device or by Settings ------------------- */
 html.still *, html.still *::before, html.still *::after { animation-duration: 0.001s !important; animation-iteration-count: 1 !important; transition-duration: 0.001s !important; }
 html.still .sigil .turn { animation: none !important; }
 
 @media print { #header, #bar, #layers, #toast, #notice { display: none !important; } #reader { padding: 0; } }
+@media print {
+  html.desk, html.desk body { height: auto; overflow: visible; }
+  html.desk #reader { position: static; display: block; max-width: 640px; margin: 0 auto; }
+  html.desk .spread, html.desk .leaves { display: block; padding: 0; overflow: visible; }
+  .edge, .folio, .leaf + .leaf { display: none !important; }
+  html.desk .leaf { width: auto; height: auto; }
+  html.desk .win { height: auto !important; margin: 0 !important; overflow: visible; }
+  html.desk .leaf .chapter { transform: none !important; }
+  html.desk .leaf .off { visibility: visible; }
+}
+

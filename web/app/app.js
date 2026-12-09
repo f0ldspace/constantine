@@ -5,12 +5,16 @@
 //   #/kjv/jhn/3            a chapter
 //   #/kjv/jhn/3/16         a verse (16-18 for a range): what a share link is
 //   #/kjv/jhn/3?sheet=…    a sheet over that chapter
-import { M, $, $$, esc, icon, state, save, recordChapter, isStill, isPlain, needScript, langOf, pillHtml, toast, copyText, onAppearance } from "./core.js";
+//
+// On a phone the chapter is one column to scroll. On a screen the size of a
+// desk's it is set on pages (pages.js), with the plugin's header and footer.
+import { M, $, $$, esc, icon, state, save, recordChapter, isStill, isPlain, needScript, langOf, pillHtml, toast, copyText, onAppearance, applyAppearance, SIZES } from "./core.js";
+import { pager, paged, onMode } from "./pages.js";
 import * as data from "./data.js";
 import { SHEETS } from "./sheets.js";
 import { mountSplash } from "./splash.js";
 
-export const view = { tr: null, tid: "", book: "", chapter: 0, verse: 0, end: 0, key: "", route: null, slide: 0 };
+export const view = { tr: null, tid: "", book: "", chapter: 0, verse: 0, end: 0, key: "", route: null, slide: 0, landing: "", resume: 0 };
 
 const page = $("#page"), header = $("#header"), reader = $("#reader"), bar = $("#bar"), layers = $("#layers");
 const VERSE_SHEETS = { verse: 1, note: 1, compare: 1, share: 1 };
@@ -111,6 +115,7 @@ export function go(place, opts) {
       if (opts.replace) history.replaceState({ n: 0 }, "", hash);
       else history.pushState({ n: 0 }, "", hash);
       view.slide = opts.slide || 0;
+      view.landing = opts.landing || "";
       if (target.tid !== view.tid && view.tid && !opts.quiet) toast("Opened in " + M.translationAbbrev(target.tid));
       render().then(opts.then).then(resolve);
     };
@@ -200,9 +205,11 @@ async function showPage(route, mine) {
 
   const fresh = !M.translationMeta(state.home) || (tid !== state.translation && tid !== state.home && !M.translationMeta(tid).extended && !pageShown);
   if (fresh) state.home = tid;
+  // Opening again on the chapter last read, the pages turn to where it was left.
+  view.resume = !pageShown && !verse && state.last.book === book && state.last.chapter === chapter ? state.last.verse || 0 : 0;
   pageShown = true;
   state.translation = tid;
-  state.last = { book: book, chapter: chapter, verse: verse };
+  state.last = { book: book, chapter: chapter, verse: verse || view.resume };
   state.recent = [{ book: book, chapter: chapter, verse: verse, at: Date.now() }].concat(state.recent.filter((item) => item.book !== book)).slice(0, 6);
   save();
 
@@ -219,7 +226,7 @@ async function showPage(route, mine) {
   drawBar();
   bar.classList.remove("away");
   if (verse) focusVerse(verse, end, true); else window.scrollTo(0, 0);
-  if (direction && !isStill()) slideIn(direction * (rtl ? -1 : 1));
+  if (direction && !isStill() && !paged()) slideIn(direction * (rtl ? -1 : 1));
 
   clearTimeout(dwell);
   dwell = setTimeout(() => { if (!document.hidden && view.book === book && view.chapter === chapter) recordChapter(book, chapter); }, 3000);
@@ -243,6 +250,18 @@ function showFailure() {
 
 function drawHeader() {
   const context = M.bookContext(view.book);
+  if (paged()) {
+    // The plugin's header: where the reader is on the left; the translation
+    // and the places the phone keeps in its bar on the right.
+    const tool = (name, sheet, label) => '<button type="button" class="tool" data-open="' + sheet + '" aria-label="' + label + '" title="' + label + '">' + icon(name, 20) + "</button>";
+    header.innerHTML = '<div class="head"><button type="button" class="head-title" data-open="library" aria-label="Open the library">' +
+      '<div class="eyebrow">' + esc(context.label) + '</div><div class="head-name"><span>' +
+      esc(M.chapterLabel(view.tr, view.book, view.chapter)) + "</span>" + icon("down", 14) + "</div></button>" +
+      '<div class="head-tools"><button type="button" class="pill-hit" data-open="translation" aria-label="Language and translation">' + pillHtml(view.tid) + "</button>" +
+      tool("star", "today", "Verse of the day") + tool("book", "library", "Library") + tool("search", "search", "Search") + tool("keys", "keys", "Keys") +
+      '<button type="button" class="aa" data-open="settings" aria-label="Settings" title="Settings"><span>A</span><span>A</span></button></div></div>';
+    return;
+  }
   header.innerHTML = '<div class="head"><button type="button" class="head-title" data-open="library" aria-label="Open the library">' +
     '<div class="eyebrow">' + esc(context.section || context.group) + '</div><div class="head-name"><span>' +
     esc(M.chapterLabel(view.tr, view.book, view.chapter)) + "</span>" + icon("down", 14) + "</div></button>" +
@@ -259,8 +278,29 @@ function stepLabel(place, long) {
   return M.chapterCount(view.tr, place.book) === 1 ? abbr : abbr + " " + place.chapter;
 }
 
+// The place read before this one, in another book: the footer's way back.
+function lastPlace() {
+  const item = state.recent.find((entry) => entry.book !== view.book && M.canonBook(entry.book));
+  if (!item) return null;
+  const tr = M.hasBook(view.tr, item.book) ? view.tr : null;
+  return { book: item.book, chapter: item.chapter, verse: item.verse || 0,
+    label: tr ? M.referenceLabel(tr, item.book, item.chapter, item.verse || 0) : M.canonReference(item.book, item.chapter, item.verse || 0) };
+}
+
 function drawBar() {
   const rtl = M.isRtl(view.tid), prev = neighbour(-1), next = neighbour(1);
+  if (paged()) {
+    // The plugin's footer: the chapters on either side by name, and between
+    // them the way back and the two keys worth knowing first.
+    const back = lastPlace();
+    bar.innerHTML = '<div class="bar"><button type="button" class="step" data-step="-1" aria-label="Previous chapter"' + (prev ? "" : " disabled") + ">" +
+      icon(rtl ? "right" : "left", 16) + "<span>" + esc(stepLabel(prev, true)) + "</span></button>" +
+      '<div class="mid" dir="ltr">' + (back ? '<button type="button" class="was" data-was title="Back to where you were">' + icon("back", 14) + '<span dir="auto">' + esc(back.label) + "</span></button>" : "") +
+      '<button type="button" class="hintkey" data-turn="1"><b>Space</b> next page</button><i>·</i><button type="button" class="hintkey" data-open="keys"><b>?</b> keys</button></div>' +
+      '<button type="button" class="step end" data-step="1" aria-label="Next chapter"' + (next ? "" : " disabled") + "><span>" + esc(stepLabel(next, true)) + "</span>" +
+      icon(rtl ? "left" : "right", 16) + "</button></div>";
+    return;
+  }
   const place = (name, sheet, label) => '<button type="button" class="place" data-open="' + sheet + '">' + icon(name, 21) + "<span>" + label + "</span></button>";
   bar.innerHTML = '<div class="bar"><button type="button" class="step" data-step="-1" aria-label="Previous chapter"' + (prev ? "" : " disabled") + ">" +
     icon(rtl ? "right" : "left", 18) + "<span>" + esc(stepLabel(prev)) + "</span></button>" +
@@ -288,13 +328,22 @@ export function drawChapter() {
   view.items = items;
   const selected = selection();
   const entry = M.bookEntry(tr, book);
+  const desk = paged(), single = M.chapterCount(tr, book) === 1;
   let html = '<div class="opener">';
-  if (M.chapterCount(tr, book) === 1) {
+  if (desk) {
+    // The plugin's opener: a book's first chapter prints its title, and every
+    // chapter of a longer book is headed with its number. English says
+    // "Chapter 3"; another language heads it with the book's own name.
+    html = '<div class="opener' + (chapter === M.firstChapter(tr, book) ? " first" : "") + '">';
+    if (chapter === M.firstChapter(tr, book)) html += '<div class="eyebrow">' + esc(M.bookContext(book).label) + '</div><div class="name">' + esc(M.bookName(tr, book)) + '</div><div class="rule"></div>';
+    if (!single) html += '<div class="chead">' + esc(lang === "en" ? (book === "psa" ? "Psalm " : "Chapter ") + chapter : M.chapterLabel(tr, book, chapter)) + "</div>";
+    html += (entry && entry.source && chapter === entry.first ? '<div class="source">' + esc(entry.source) + "</div>" : "") + "</div>";
+  } else if (single) {
     html += '<div class="book">' + esc(M.bookContext(book).group) + '</div><div class="name">' + esc(M.bookName(tr, book)) + "</div>";
   } else {
     html += '<div class="book">' + esc(M.bookName(tr, book)) + '</div><div class="num">' + chapter + "</div>";
   }
-  html += '<div class="rule"></div>' + (entry && entry.source && chapter === entry.first ? '<div class="source">' + esc(entry.source) + "</div>" : "") + "</div>";
+  if (!desk) html += '<div class="rule"></div>' + (entry && entry.source && chapter === entry.first ? '<div class="source">' + esc(entry.source) + "</div>" : "") + "</div>";
   let verses = 0;
   for (const item of items) {
     if (item.type === "heading") html += '<div class="heading l' + item.level + '">' + esc(item.text) + "</div>";
@@ -302,16 +351,34 @@ export function drawChapter() {
   }
   if (!verses) html += '<div class="empty">This chapter has no text in ' + esc(M.translationAbbrev(view.tid)) + ".</div>";
   const prev = neighbour(-1), next = neighbour(1), rtl = M.isRtl(view.tid);
+  if (desk) {
+    html += '<div class="colophon" dir="ltr">' + esc(tr.name) + " · " + esc(tr.license || "") + "</div>";
+    const landing = view.landing, resume = view.resume;
+    view.landing = ""; view.resume = 0;
+    pager.set(reader, html, { key: book + ":" + chapter, landing: landing, verse: view.verse || selection()[0] || resume || 0, rtl: rtl,
+      held: () => selection()[0] || view.verse || 0, ends: () => [!!neighbour(-1), !!neighbour(1)], shown: keepPage });
+    return;
+  }
+  pager.clear();
   html += '<div class="foot"><button type="button" data-step="-1"' + (prev ? "" : " hidden") + ">" + icon(rtl ? "right" : "left", 15) + " " + esc(stepLabel(prev, true)) + "</button><span></span>" +
     '<button type="button" data-step="1"' + (next ? "" : " hidden") + ">" + esc(stepLabel(next, true)) + " " + icon(rtl ? "left" : "right", 15) + "</button></div>";
   html += '<div class="colophon" dir="ltr">' + esc(tr.name) + " · " + esc(tr.license || "") + "</div>";
   reader.innerHTML = '<div class="chapter">' + html + "</div>";
 }
 
+// The verse the showing page opens with, kept so the chapter opens there again.
+function keepPage() {
+  const verse = pager.page > 0 ? pager.firstVerse() : 0;
+  if (state.last.book !== view.book || state.last.chapter !== view.chapter || (state.last.verse || 0) === verse) return;
+  state.last.verse = verse;
+  save();
+}
+
 function focusVerse(verse, end, instant) {
   const row = $('.v[data-v="' + verse + '"]', reader);
   if (!row) { window.scrollTo(0, 0); return; }
-  row.scrollIntoView({ block: "center", behavior: instant || isStill() ? "auto" : "smooth" });
+  if (paged()) pager.showVerse(verse);
+  else row.scrollIntoView({ block: "center", behavior: instant || isStill() ? "auto" : "smooth" });
   for (const node of $$(".v", reader)) {
     const n = +node.dataset.v;
     if (n >= verse && n <= (end || verse)) { node.classList.remove("flash"); void node.offsetWidth; node.classList.add("flash"); }
@@ -330,11 +397,24 @@ function slideIn(sign) {
   }));
 }
 
-export function step(delta) {
+export function step(delta, landing) {
   const place = neighbour(delta);
   if (!place) return false;
-  go({ tid: view.tid, book: place.book, chapter: place.chapter }, { replace: true, slide: delta });
+  go({ tid: view.tid, book: place.book, chapter: place.chapter }, { replace: true, slide: delta, landing: landing || "" });
   return true;
+}
+
+// A page, and past the last page the next chapter; backwards, the last page
+// of the chapter before.
+export function turnPage(direction) {
+  if (!paged() || !pager.ready) return;
+  if (pager.turn(direction)) return;
+  if (!step(direction, direction < 0 ? "last" : "")) toast((direction > 0 ? "The last page of " : "The first page of ") + M.translationAbbrev(view.tid));
+}
+
+function stepBook(delta) {
+  const next = M.nextBook(view.tr, view.book, delta);
+  if (next) go({ tid: view.tid, book: next }, { replace: true, slide: delta });
 }
 
 // ---- Selecting verses ------------------------------------------------------
@@ -346,7 +426,13 @@ export function selection() {
 
 function applySelection() {
   const selected = selection();
-  for (const node of $$(".v", reader)) node.classList.toggle("on", selected.indexOf(+node.dataset.v) >= 0);
+  // On pages, the verse an address names stays marked, as the plugin's does.
+  const from = paged() ? view.verse : 0, to = view.end || from;
+  for (const node of $$(".v", reader)) {
+    const n = +node.dataset.v;
+    node.classList.toggle("on", selected.indexOf(n) >= 0);
+    node.classList.toggle("at", from > 0 && n >= from && n <= to);
+  }
   reader.classList.toggle("with-sheet", !!(view.route && view.route.sheet === "verse"));
 }
 
@@ -377,6 +463,10 @@ function tapVerse(number) {
   const at = selected.indexOf(number);
   if (at >= 0) selected.splice(at, 1); else selected.push(number);
   selected.sort((a, b) => a - b);
+  select(selected);
+}
+
+function select(selected) {
   if (!selected.length) { closeSheets(); return; }
   if (view.route.sheet === "verse") {
     silent({ v: selected.join(",") });
@@ -429,7 +519,7 @@ function syncLayer(route) {
     return;
   }
   const def = SHEETS[name];
-  el.className = "sheet" + (def.fit ? " fit" : "");
+  el.className = "sheet s-" + name + (def.fit ? " fit" : "");
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-modal", modal ? "true" : "false");
   el.tabIndex = -1;
@@ -496,6 +586,9 @@ document.addEventListener("click", (event) => {
   if (opener && !opener.closest("#layers")) { openSheet(opener.dataset.open); return; }
   const stepper = event.target.closest("[data-step]");
   if (stepper) { step(+stepper.dataset.step); return; }
+  const turner = event.target.closest("[data-turn]");
+  if (turner) { turnPage(+turner.dataset.turn); return; }
+  if (event.target.closest("[data-was]")) { const back = lastPlace(); if (back) go({ book: back.book, chapter: back.chapter, verse: back.verse }); }
 });
 
 reader.addEventListener("click", (event) => {
@@ -528,7 +621,7 @@ reader.addEventListener("keydown", (event) => {
       else if (Math.abs(dy) > 10) mode = "";
       if (mode !== "h") return;
     }
-    if (isStill()) return;
+    if (isStill() || paged()) return;
     const delta = (dx < 0 ? 1 : -1) * (M.isRtl(view.tid) ? -1 : 1);
     chapter.classList.remove("slide");
     chapter.style.transform = "translateX(" + (neighbour(delta) ? dx : dx * 0.2) + "px)";
@@ -539,6 +632,7 @@ reader.addEventListener("keydown", (event) => {
     const delta = (dx < 0 ? 1 : -1) * (M.isRtl(view.tid) ? -1 : 1);
     const far = Math.abs(dx) > 72 || (Math.abs(dx) > 30 && Date.now() - startTime < 220);
     const node = chapter;
+    if (paged()) { if (far) turnPage(delta); return; }
     if (far && neighbour(delta)) {
       if (isStill()) { step(delta); return; }
       node.classList.add("slide");
@@ -572,19 +666,134 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && view.route && view.route.sheet) { event.preventDefault(); backSheet(); return; }
   if (event.target.closest && event.target.closest("input, textarea, select")) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (view.route && view.route.sheet && view.route.sheet !== "verse") return;
+  if (view.route && view.route.sheet && view.route.sheet !== "verse") {
+    if (event.key === "?" && view.route.sheet === "keys") backSheet();
+    return;
+  }
   const rtl = M.isRtl(view.tid) ? -1 : 1;
-  if (event.key === "ArrowRight") step(rtl);
-  else if (event.key === "ArrowLeft") step(-rtl);
-  else if (event.key === "/") { event.preventDefault(); openSheet("search"); }
+  if (!paged()) {
+    if (event.key === "ArrowRight") step(rtl);
+    else if (event.key === "ArrowLeft") step(-rtl);
+    else if (event.key === "/") { event.preventDefault(); openSheet("search"); }
+    return;
+  }
+  if (event.defaultPrevented || !view.tr) return;
+  // Space and Enter on a button are that button's.
+  const key = event.key, onButton = event.target.closest && event.target.closest("button, a, [role=button]");
+  if (onButton && (key === " " || key === "Enter")) return;
+  const act = (selector) => { const node = layer && layer.name === "verse" && $(selector, layer.el); if (node) node.click(); return !!node; };
+  let used = true;
+  // An arrow turns the way it points: on, where the script runs that way.
+  if (key === " ") turnPage(event.shiftKey ? -1 : 1);
+  else if (key === "PageDown") turnPage(1);
+  else if (key === "PageUp") turnPage(-1);
+  else if (key === "ArrowRight" || key === "l") turnPage(rtl);
+  else if (key === "ArrowLeft" || key === "h") turnPage(-rtl);
+  else if (key === "Home") pager.showPage(0);
+  else if (key === "End") pager.showPage(pager.count - 1);
+  else if (key === "j" || key === "ArrowDown") moveSelection(1);
+  else if (key === "k" || key === "ArrowUp") moveSelection(-1);
+  else if (key === "[") step(-1);
+  else if (key === "]") step(1);
+  else if (key === "{") stepBook(-1);
+  else if (key === "}") stepBook(1);
+  else if (key === "/") openSheet("search");
+  else if (key === "?") openSheet("keys");
+  else if (key === "c" || key === "g") openSheet("library");
+  else if (key === "d") openSheet("today");
+  else if (key === "t" || key === "T") openSheet("translation");
+  else if (key === "L") openSheet("languages");
+  else if (key === "+" || key === "=") resize(1);
+  else if (key === "-" || key === "_") resize(-1);
+  else if (key === "r") { state.redLetters = !state.redLetters; save(); refreshChapter(); toast(state.redLetters ? "Words of Christ in red" : "Words of Christ in black"); }
+  else if (key >= "0" && key <= "6") used = act('[data-colour="' + key + '"]');
+  else if (key === "b") used = act('[data-act="bookmark"]');
+  else if (key === "n") used = act('[data-act="note"]');
+  else if (key === "y" || key === "Enter") used = act('[data-act="copy"]');
+  else if (key === "i") used = act('[data-act="share"]');
+  else used = false;
+  if (used) event.preventDefault();
+});
+
+function resize(delta) {
+  const at = SIZES.indexOf(Number(state.fontSize)), next = M.clamp((at < 0 ? 2 : at) + delta, 0, SIZES.length - 1);
+  if (SIZES[next] === Number(state.fontSize)) return;
+  state.fontSize = SIZES[next];
+  save(); applyAppearance();
+}
+
+// j and k: the next verse and the one before, turning the page to follow.
+function moveSelection(delta) {
+  const numbers = pager.verses, selected = selection();
+  if (!numbers.length) return;
+  let next;
+  if (!selected.length) next = delta > 0 ? pager.firstVerse() : pager.lastVerse();
+  else next = numbers[numbers.indexOf(delta > 0 ? selected[selected.length - 1] : selected[0]) + delta];
+  if (!next) return;
+  select([next]);
+  pager.showVerse(next);
+}
+
+// The wheel turns the page: one page a gesture, however long a trackpad
+// keeps sending it.
+(function wheel() {
+  let sum = 0, lastEvent = 0, lastTurn = 0;
+  window.addEventListener("wheel", (event) => {
+    if (!paged() || event.ctrlKey || (event.target.closest && event.target.closest("#layers"))) return;
+    if (view.route && view.route.sheet && view.route.sheet !== "verse") return;
+    const now = Date.now(), fresh = now - lastEvent > 140;
+    lastEvent = now;
+    if (fresh) sum = 0;
+    if (!fresh && now - lastTurn < 480) return;
+    const across = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    sum += across ? event.deltaX * (M.isRtl(view.tid) ? -1 : 1) : event.deltaY;
+    if (Math.abs(sum) < (event.deltaMode ? 1 : 30)) return;
+    turnPage(sum > 0 ? 1 : -1);
+    sum = 0; lastTurn = now;
+  }, { passive: true });
+})();
+
+// The window resized, type of another size, or a font that has just arrived:
+// the same chapter set again, on the same verse.
+let setting = 0;
+function relayout() {
+  cancelAnimationFrame(setting);
+  setting = requestAnimationFrame(() => pager.layout());
+}
+window.addEventListener("resize", relayout);
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", relayout);
+
+// Between the phone's column and the desk's pages, staying on the verse.
+onMode((desk) => {
+  if (!view.tr) return 0;
+  if (!desk) return pager.page > 0 ? pager.anchorVerse() : 0;
+  const top = header.getBoundingClientRect().bottom;
+  const row = window.scrollY > 40 && $$(".v", reader).find((node) => node.getBoundingClientRect().bottom > top + 8);
+  return row ? +row.dataset.v : 0;
+}, (desk, verse) => {
+  if (!view.tr) return;
+  pager.clear();
+  drawHeader();
+  const held = view.verse;
+  if (!view.verse) view.verse = verse;
+  drawChapter();
+  view.verse = held;
+  drawBar();
+  applySelection();
+  if (!desk) {
+    const row = verse && $('.v[data-v="' + verse + '"]', reader);
+    window.scrollTo(0, row ? row.getBoundingClientRect().top + window.scrollY - header.offsetHeight - 8 : 0);
+  }
 });
 
 // Red letters, a new highlight or a new size: the same chapter, drawn again in place.
 export function refreshChapter() {
   if (!view.tr) return;
+  if (paged()) { drawChapter(); applySelection(); return; }
   const y = window.scrollY;
   drawChapter();
   applySelection();
   window.scrollTo(0, y);
 }
-onAppearance(() => { /* colours and sizes are CSS variables; nothing to redraw */ });
+// Colours and sizes are CSS variables; only pages have to be set again.
+onAppearance(() => pager.layout());

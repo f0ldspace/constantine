@@ -135,7 +135,9 @@ const PATHS = {
   clear: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   image: '<rect x="4.5" y="5.5" width="15" height="13" rx="2"/><path d="M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5"/>',
-  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>'
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  keys: '<rect x="3.5" y="6.5" width="17" height="11" rx="2"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 13.9h.01M17 13.9h.01M10 13.9h4"/>',
+  back: '<path d="M5 5.5v5h5"/><path d="M5.6 10.5A7 7 0 1 1 5 13.5"/>'
 };
 export function icon(name, size = 22, stroke = 1.6) {
   return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + stroke +
