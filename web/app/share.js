@@ -16,6 +16,15 @@ function wrap(context, text, width) {
     const next = line ? line + (spaced ? " " : "") + token : token;
     if (line && context.measureText(next).width > width) { lines.push(line); line = token; }
     else line = next;
+    // A run too long for any line (Chinese with a stray space in it) breaks
+    // between its characters.
+    while (context.measureText(line).width > width && Array.from(line).length > 1) {
+      const chars = Array.from(line);
+      let cut = chars.length - 1;
+      while (cut > 1 && context.measureText(chars.slice(0, cut).join("")).width > width) cut--;
+      lines.push(chars.slice(0, cut).join(""));
+      line = chars.slice(cut).join("");
+    }
   }
   if (line) lines.push(line);
   return lines;

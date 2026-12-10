@@ -123,7 +123,7 @@ Panel {
   }
 
   function defaultArt() {
-    return { card: "dark", shape: "portrait", current: "", items: [] };
+    return { card: "dark", shape: "portrait", current: "", items: [], style: {} };
   }
 
   // The saved share card, with anything that is not a picture of ours left out.
@@ -140,6 +140,8 @@ Panel {
         name: String(item.name || "").slice(0, 120), look: Art.look(item.look) });
     }
     next.current = String(saved.current || "");
+    // The type and colours of the card last made, for the next picture.
+    if (saved.style && typeof saved.style === "object") next.style = Art.styleOf(saved.style);
     return next;
   }
 
@@ -884,7 +886,7 @@ Panel {
     root.artAdding = null;
     if (adding && (code === 0 || code === 10)) {
       var item = { id: adding.id, file: adding.id + "." + (code === 0 ? "jpg" : adding.type), thumb: code === 0 ? adding.id + ".thumb.jpg" : "",
-        name: adding.name, look: Art.look(null) };
+        name: adding.name, look: Art.look(root.art.style) };
       root.setArt({ card: "art", current: item.id, items: [item].concat(root.art.items) });
     } else {
       root.say("That picture could not be read");
@@ -908,7 +910,8 @@ Panel {
 
   function setPictureLook(id, look) {
     var items = root.art.items.map(function(item) { return item.id === id ? Object.assign({}, item, { look: Art.look(look) }) : item; });
-    root.setArt({ items: items });
+    // The style of the card last made is what the next picture begins with.
+    root.setArt({ items: items, style: Art.styleOf(look) });
   }
 
   // ---- Verse of the day ------------------------------------------------
@@ -1086,10 +1089,9 @@ Panel {
     else if (root.mode === "library") libraryView.move(dx, dy);
     else if (root.mode === "search") searchView.move(dy);
     else if (root.mode === "stats") activityView.scroll(dy);
-    // The key catcher reads `k` as a step up before it is ever text, so the
-    // ink is changed from here.
-    else if (root.mode === "share" && dx) shareView.stepPicture(dx);
-    else if (root.mode === "share" && dy < 0) shareView.cycleTone();
+    // The card editor walks its controls with these, and keeps what they
+    // did before until one is walked to (ShareView.move).
+    else if (root.mode === "share") shareView.move(dx, dy);
   }
 
   function handleReturn() {
@@ -1108,6 +1110,7 @@ Panel {
     else if (root.mode === "read") root.turnPage(modifiers & Qt.ShiftModifier ? -1 : 1);
     else if (root.mode === "daily") splash.activate();
     else if (root.mode === "library") libraryView.activate();
+    else if (root.mode === "share") shareView.activate();
   }
 
   function handleText(text, modifiers) {
@@ -1144,11 +1147,12 @@ Panel {
       else if (key === "p") root.choosePicture();
       else if (key === "o") root.browsePictures();
       else if (key === "z") shareView.cycleShape();
-      else if (key === "w") shareView.cyclePlace();
-      else if (key === "k") shareView.cycleTone();
-      else if (key === "x") shareView.removeCurrent();
-      else if (text === "+" || text === "=") shareView.zoomBy(1.1);
-      else if (text === "-" || text === "_") shareView.zoomBy(1 / 1.1);
+      else if (key === "w") shareView.cyclePlace(1);
+      else if (key === "u") { if (text === "U") shareView.redo(); else shareView.undo(); }
+      else if (text >= "1" && text <= "4") shareView.pickTab(parseInt(text, 10) - 1);
+      else if (text === "0") shareView.restore();
+      else if (text === "+" || text === "=") shareView.plus(1);
+      else if (text === "-" || text === "_") shareView.plus(-1);
       else if (key === "i") root.setMode("read");
       else if (key === "f") root.toggleFullscreen();
       return;
@@ -1189,6 +1193,12 @@ Panel {
 
   // Keys the catcher has no name for.
   function handleKey(event) {
+    // Undo and redo in the card editor.
+    if (root.mode === "share" && (event.modifiers & Qt.ControlModifier) && !(event.modifiers & (Qt.AltModifier | Qt.MetaModifier))) {
+      if (event.key === Qt.Key_Z) { if (event.modifiers & Qt.ShiftModifier) shareView.redo(); else shareView.undo(); event.accepted = true; }
+      else if (event.key === Qt.Key_Y) { shareView.redo(); event.accepted = true; }
+      return;
+    }
     if (root.mode !== "read") return;
     // Ctrl with + (or the = it shares a key with), − and 0: the text a step
     // larger, a step smaller, and back to the size it came at.
@@ -1517,6 +1527,8 @@ Panel {
         property bool returned: false
         onMoveRequested: function(dx, dy) { root.handleMove(dx, dy) }
         onCloseRequested: root.back()
+        // `x`, or Delete: the picture in hand is let go.
+        onDeleteRequested: if (root.mode === "share" && !root.menuOpen && !root.typeOpen) shareView.removeCurrent()
         // Return announces itself twice, as a return and as an activation.
         onReturnRequested: { returned = true; root.handleReturn(); }
         onActivateRequested: function(modifiers) {
@@ -1526,6 +1538,7 @@ Panel {
         onTabRequested: function(direction) {
           if (root.mode === "daily") splash.move(direction);
           else if (root.mode === "library") libraryView.focusList();
+          else if (root.mode === "share") shareView.stepTab(direction);
           else if (root.mode === "read" && !root.menuOpen) root.switchPanel(direction);
         }
         onTextKey: function(text, modifiers) { root.handleText(text, modifiers) }
@@ -2150,7 +2163,9 @@ Panel {
                   if (root.mode === "library") return "type to filter  ·  a reference and ↵ goes straight there";
                   if (root.mode === "search") return "Tab this book or all  ·  ↵ open  ·  Esc back";
                   if (root.mode === "stats") return "j k scroll  ·  Esc back";
-                  if (root.mode === "share") return "↵ copy the image  ·  s save  ·  a artwork  ·  p picture  ·  o any file  ·  t text  ·  Esc back";
+                  if (root.mode === "share") return shareView.editing
+                    ? "Tab sections  ·  ↑ ↓ controls  ·  ← → change  ·  Ctrl+Z undo  ·  ↵ copy the image  ·  s save  ·  Esc back"
+                    : "↵ copy the image  ·  s save  ·  a artwork  ·  p picture  ·  o any file  ·  t text  ·  Esc back";
                   if (root.mode === "keys") return "Esc back";
                   return root.backLabel !== "" ? "Space next page  ·  ? keys"
                     : "Space next page  ·  j k verse  ·  c library  ·  / search  ·  ? keys";

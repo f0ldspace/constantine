@@ -37,9 +37,10 @@ Item {
     ] },
     { title: "The card", column: 0, rows: [
       ["↵  s  t", "Copy the image · save it · the text"],
-      ["a  z", "Artwork · the shape"],
-      ["p  o", "A picture of yours · any file"],
-      ["w  k  + −", "Words · ink · nearer or back"]
+      ["a  z  p  o", "Artwork · shape · picture · file"],
+      ["Tab  ↓ ↑  ← →", "Section · control · change it"],
+      ["Space  0  w  k", "Choose · automatic · words · ink"],
+      ["+ −  Ctrl Z  ⇧Z", "Larger, nearer · undo · redo"]
     ] },
     { title: "The page", column: 1, rows: [
       ["+  −", "Larger, smaller text"],
@@ -56,6 +57,8 @@ Item {
   ]
 
   readonly property int column: Math.min(Style.space(430), Math.floor((width - Style.space(96)) / 2))
+  // On the card, where the table is as tall as the view, the rows sit closer.
+  readonly property bool tight: height < Style.space(600)
 
   Flow {
     anchors.centerIn: parent
@@ -98,7 +101,7 @@ Item {
 
                 required property var modelData
                 width: group.width
-                height: Style.space(22)
+                height: Style.space(keys.tight ? 20 : 22)
 
                 Text {
                   width: Style.space(132)

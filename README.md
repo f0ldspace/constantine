@@ -42,9 +42,15 @@ The plugin registers the IPC target `sero.bible`, so `omarchy-shell shell toggle
 - **Jump** — `g` accepts references with fuzzy book names: `jn 3:16`, `Rom 8`, `1co13`, even `revalation 21`. Backspace returns to where you were.
 - **Study** — six highlight colours, bookmarks, and a note per verse. Copy puts the verse and reference on the clipboard.
 - **Activity** — a twenty-week reading grid with chapters, active days, streak and this week. Private: dates, chapter references and counts stay in a local file, with no network calls.
-- **Share** — `i` opens a verse card: the passage typeset on a 900×1200 card with its reference and translation. Enter (or **Copy image**) puts the PNG on the clipboard to paste anywhere, `s` (or **Save**) writes it to your Pictures folder, and `t` (or **Copy text**) copies the verse with its reference. Cards are drawn locally in `~/.cache/omarchy-bible/`, and nothing is uploaded.
-- **Artwork** — `a` in the share view trades the dark card for one set over a picture of your own, a painting or a photograph: `p` (or **Your pictures**, or the **+**) opens Omarchy's image picker over the panel with the newest pictures in your Pictures folder, the folders inside it and Downloads; type to filter by name, `←` `→` to go through them, Enter to take one. `o` (or **Browse files…**) asks the desktop's file chooser for a file anywhere: the panel steps out of its way while the chooser is up and comes back as it was, on the same verse and card. On the card, where other windows are in sight, an image file can also be dropped on the view. The verse is set in Cormorant Garamond italic, justified, in the quotation marks of its language, with the reference small beneath it and the dove in a corner; Arabic and Urdu run right to left, and Chinese, Hindi and Bengali keep their own faces. Drag the picture to place it and turn the wheel (or `+` `-`) to bring it nearer; choose where the words sit (`w`: auto, top, middle, bottom), their ink (`k`: auto, light, dark) and the shape (`z`: portrait 900×1200, square 900×900, story 900×1600). The picture is read under the words and given only the veil it needs there: a soft darkening or lightening under the lines, never a box. Your pictures are copied, scaled to 2400 px, into `~/.local/state/omarchy/sero.bible/art/` with their metadata left behind, shown as a strip to pick from (`←` `→`), and removed with `x`; the originals are never touched.
-- **Full screen** — `f` or the header button fills the screen (up to the bar) and, when it is wide enough, opens the chapter as a two-page spread. The reader remembers which size you left it in.
+- **Share** — `i` opens a verse card: the passage typeset on a 1080×1440 card with its reference and translation. Enter (or **Copy image**) puts the PNG on the clipboard to paste anywhere, `s` (or **Save**) writes it to your Pictures folder, and `t` (or **Copy text**) copies the verse with its reference. Cards are drawn locally in `~/.cache/omarchy-bible/`, and nothing is uploaded.
+- **Artwork** — `a` in the share view trades the dark card for one set over a picture of your own, a painting or a photograph: `p` (or **Your pictures**, or the **+**) opens Omarchy's image picker over the panel with the newest pictures in your Pictures folder, the folders inside it and Downloads; type to filter by name, `←` `→` to go through them, Enter to take one. `o` (or **Browse files…**) asks the desktop's file chooser for a file anywhere: the panel steps out of its way while the chooser is up and comes back as it was, on the same verse and card. On the card, where other windows are in sight, an image file can also be dropped on the view. By itself the verse is set in Cormorant Garamond italic, justified, in the quotation marks of its language, with the reference small beneath it and the dove in a corner; Arabic and Urdu run right to left, and Chinese, Hindi and Bengali keep their own faces. The picture is read under the words and given only the veil it needs there: a soft darkening or lightening under the lines, never a box. Your pictures are copied, scaled to 2400 px, into `~/.local/state/omarchy/sero.bible/art/` with their metadata left behind, shown as a strip to pick from, and removed with `x`; the originals are never touched.
+- **The card editor** — everything about the artwork card can be changed, as on the website and with the same saved look. The card is on the left, as it will be saved; four sections are on the right (`Tab`, or `1`–`4`):
+  - **Card** — dark card or artwork, the shape (`z`: portrait 1080×1440, square 1080×1080, story 1080×1920), and your pictures.
+  - **Text** — the typeface (Cormorant italic or roman, Literata italic or roman, Newsreader, Inter, Pinyon Script); the size (Auto, a slider, `−` and `+`, the handle at the corner of the words, or `Ctrl` with the wheel or a pinch over them); the width of the lines (a slider, or the handle at their side); alignment; where the words sit (`w`: auto, top, middle, bottom, or drag them anywhere: they are drawn gently to the centre line and the thirds, with guides, and `Alt` holds them free); line and letter spacing; and the reference: the translation's initials, the quotation marks, its size. Letters that join (Arabic, Urdu, Hindi, Bengali) are not spaced apart, so their letter spacing is left out.
+  - **Style** — the colour of the words (Auto, five inks, or any colour from a hue and lightness field; `k` walks auto, light, dark); the shadow's strength (Auto or your own) and softness; and what lies behind the words: a glow under the lines, a band across the card, a vignette, or the whole picture, as deep as you say (or Auto) and dark, light or the picture's own colour. If your choices leave the words hard to read, the card says so quietly and changes nothing.
+  - **Picture** — zoom and where it is cropped (drag it; the wheel, or `+` `−`); brightness, contrast, saturation; a filter (warm, mono, sepia, faded); blur behind the words; and the dove, on or off.
+
+  `↓` `↑` go through a section's controls, `←` `→` change the one in hand, Space chooses, `0` puts it back to automatic, and each section has **Reset to automatic**. `Ctrl+Z` and `Ctrl+Shift+Z` (or `u` and `U`) undo and redo. The look is kept with each picture; the style last used (face, colour, shadow, veil, alignment) is what the next picture you add begins with. The picture's tone, the blur and the shadows are worked by small shaders (`shaders/`), and the PNG is taken from the very items the preview shows, so what is saved is what you see.
 - **Never in the way** — the top right of the header always has a minimize button that hides the panel at once; the bar mark brings it back as you left it. In full screen there are two more: back to the card, and close (which also comes back as the card). Esc steps back one thing at a time and then closes.
 - **Remembered** — translation, place, highlights, bookmarks, notes, red-letter choice, text size, colours, recent books and card-or-full-screen live in `~/.local/state/omarchy/bible.json`; the day's verse in `bible-daily.json` beside it. Nothing is written until the panel has been opened.
 
@@ -87,7 +93,9 @@ This is a companion panel, not a replacement for bible-rs. It keeps the reader, 
 | `?` | Keys |
 | `Esc` | Back one step: a note, a menu, a view, full screen to the card, then close |
 
-On the verse-of-the-day card, Enter reads the verse in context, `a` draws another and Esc dismisses it. In the share view, Enter copies the card image, `s` saves it to Pictures and `t` copies its text; `a` trades the dark card for the artwork one, `p` chooses one of your pictures and `o` any file, `←` `→` go through the pictures you have added and `x` removes the one in hand, `z` changes the shape, `w` where the words sit, `k` their ink, and `+` `-` bring the picture nearer or back.
+On the verse-of-the-day card, Enter reads the verse in context, `a` draws another and Esc dismisses it. In the share view, Enter copies the card image, `s` saves it to Pictures and `t` copies its text; `a` trades the dark card for the artwork one, `p` chooses one of your pictures and `o` any file, `x` (or Delete) removes the one in hand, `z` changes the shape, `w` where the words sit and `k` their ink. `Tab` and `Shift+Tab` (or `1`–`4`) go between the editor's sections, Card, Text, Style and Picture; `↓` `↑` (or `j`) go through the controls of one, `←` `→` (or `h` `l`) change the control in hand (a slider by a step, a choice to the next), Space chooses it and `0` puts it back to automatic. With no control in hand, `←` `→` go through the pictures you have added. `+` `-` size the words in the Text section and bring the picture nearer or back in the others. `Ctrl+Z` undoes and `Ctrl+Shift+Z` (or `Ctrl+Y`) redoes; `u` and `U` do the same. `k` and `↑` are one key to the panel, so `k` changes the ink only while no control is in hand.
+
+On the artwork card the mouse drags the picture to place it and the words to move them, the two handles on the words' box size them and set their width, the wheel zooms the picture (over the words, or with `Ctrl`, it sizes them), and a pinch does the same.
 
 With the mouse: the wheel and the page edges turn pages, `Ctrl` with the wheel (or a pinch on the touchpad) sizes the text, a click selects a verse (and brings up the highlighters, bookmark, note, copy and share), a double click copies it, and the links in the footer go to the previous and next chapter. Middle-clicking the bar mark copies the current reference.
 
@@ -111,7 +119,7 @@ The plugin writes only `bible.json`, `bible-activity.json` and `bible-daily.json
 
 ## Dependencies
 
-None at runtime. Everything the panel reads is committed: the ten translation JSON files, Literata, Cormorant Garamond, and the QML. The artwork card scales the pictures you add with ImageMagick's `magick` where it is present (without it a picture is copied as it is and scaled as it is drawn), and asks for them with Omarchy's own `omarchy-menu-images` and `omarchy-file-select`. `python3` with `zstandard` plus `curl` are only needed to rebuild the text from bible-rs's `.bbl` sources.
+None at runtime. Everything the panel reads is committed: the ten translation JSON files, the fonts (Literata, Cormorant Garamond, Newsreader, Inter, Pinyon Script), the compiled shaders, and the QML. The artwork card scales the pictures you add with ImageMagick's `magick` where it is present (without it a picture is copied as it is and scaled as it is drawn), and asks for them with Omarchy's own `omarchy-menu-images` and `omarchy-file-select`. `python3` with `zstandard` plus `curl` are only needed to rebuild the text from bible-rs's `.bbl` sources.
 
 ## Data
 
@@ -129,7 +137,7 @@ tools/fetch_extras.sh    # KJVA, Brenton and Charles
 tools/fetch_gnostic.sh   # the Gnostic Gospels
 ```
 
-The generated files are committed so installing the plugin needs no Python, Rust or network. See [LICENSES.md](LICENSES.md) for every translation notice and the Literata and Cormorant Garamond OFL.
+The generated files are committed so installing the plugin needs no Python, Rust or network. See [LICENSES.md](LICENSES.md) for every translation notice and the OFL of Literata, Cormorant Garamond, Newsreader, Inter and Pinyon Script.
 
 ## Canon
 
@@ -158,7 +166,10 @@ ActivityView.qml     reading activity and the tracking switch
 ShareView.qml        the share page: the card, what it is made of, and the ways to take it
 ShareCard.qml        the dark card
 ArtCard.qml          the artwork card: the verse over a picture of your own
-ArtCard.js           how it is set and kept readable (the website's web/app/share.js)
+ArtCard.js           how it is set and kept readable, and the look the editor changes (the website's web/app/share.js)
+EditSlider.qml       a slider of the card editor, with its Auto and − +
+HuePicker.qml        the field a colour of your own is picked from
+shaders/             the picture's tone, the blur behind the words and the shadows (GLSL; each .qsb is its .frag through Qt's `qsb --qt6`)
 KeysView.qml         the key table
 TranslationMenu.qml  translation list
 TypeMenu.qml         the Aa popover: text size and colours
@@ -167,11 +178,11 @@ Caps.qml, Pill.qml   small-caps label and header pill
 Model.js             canon, reference parser, chapter flow and pagination, library rows, search, state migration
 spacer.png           one transparent pixel that pads the verse-number column
 data/*.json          ten translations, all public domain
-fonts/               Literata, and Cormorant Garamond for the artwork card (both OFL)
+fonts/               Literata, and Cormorant Garamond, Newsreader, Inter and Pinyon Script for the artwork card (all OFL)
 test/                node --test test/
 tools/               source fetch and .bbl / USFM / Markdown → JSON converters
 ```
 
 ## License
 
-MIT for the plugin code. Scripture is public domain as stated in [LICENSES.md](LICENSES.md); Literata and Cormorant Garamond are OFL.
+MIT for the plugin code. Scripture is public domain as stated in [LICENSES.md](LICENSES.md); Literata, Cormorant Garamond, Newsreader, Inter and Pinyon Script are OFL.
