@@ -46,6 +46,8 @@ WORLD = [
     # Korean (1910, eBible "kor") is left out: its 1 Peter stops at 4:14.
     ("lut1912", "deu1912", "LUT1912", "Lutherbibel 1912", "de", "German", "Deutsch", "ltr",
      "Public domain", "Lutherbibel (1912). Public domain."),
+    ("ubg", "polubg", "UBG", "Uwspółcześniona Biblia Gdańska", "pl", "Polish", "Polski", "ltr",
+     "CC BY-ND 4.0", "Uwspółcześniona Biblia Gdańska © 2018 Fundacja Wrota Nadziei. CC BY-ND 4.0: text shared unaltered."),
 ]
 
 # eBible's simplified CUV leaves a space where a rare character in a name did

@@ -122,7 +122,7 @@ export function artFrame(width, height, iw, ih, look) {
 // marks is left as it is.
 function quoted(text, lang) {
   if (/["“”„«»]/.test(text)) return text;
-  const marks = lang === "de" ? "„“" : lang === "ru" ? "«»" : "“”";
+  const marks = lang === "de" ? "„“" : lang === "pl" ? "„”" : lang === "ru" ? "«»" : "“”";
   return marks[0] + text + marks[1];
 }
 

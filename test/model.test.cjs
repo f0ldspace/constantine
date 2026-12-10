@@ -503,11 +503,11 @@ test("another verse is a different passage, the same for every bar that rolls it
 });
 
 // ---- Other languages -----------------------------------------------------
-const world = ["cuvs", "hiirv", "rv1909", "svd", "lsg", "bnirv", "blivre", "synod", "ayt", "urgv", "lut1912"];
+const world = ["cuvs", "hiirv", "rv1909", "svd", "lsg", "bnirv", "blivre", "synod", "ayt", "urgv", "lut1912", "ubg"];
 
-test("the eleven other-language translations are registered with their languages", () => {
+test("the twelve other-language translations are registered with their languages", () => {
   const codes = plain(context.languages()).map((language) => language.code);
-  assert.deepEqual(codes, ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de"]);
+  assert.deepEqual(codes, ["en", "zh", "hi", "es", "ar", "fr", "bn", "pt", "ru", "id", "ur", "de", "pl"]);
   for (const id of world) {
     const data = load(id);
     assert.ok(context.translationMeta(id), id);
