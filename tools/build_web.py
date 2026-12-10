@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the website's data from the plugin's translation files.
+"""Build the deployable site from the repository's translation files.
 
     python3 tools/build_web.py [--app-only] [data_dir] [out_dir]
 
-Defaults: ../data -> ../web/dist/data (relative to this script). The one
-command writes the whole deployable site to web/dist: the data below, then the
+Defaults: data/ -> dist/data (relative to the repository root). The one
+command writes the whole deployable site to dist/: the data below, then the
 app (see build_app). --app-only skips the data, for quick rebuilds while
-working on web/.
+working on the site.
 
 For every data/<id>.json it writes:
   <out>/<id>/meta.json     the translation without its text: every key except
@@ -16,13 +16,13 @@ For every data/<id>.json it writes:
                            (the size of all.json, for a progress bar).
   <out>/<id>/<book>.json   that book's chapters, a list in the same shape as
                            the slice translation.chapters[start:start+count].
-  <out>/<id>/all.json      the whole translation as the plugin reads it, for
+  <out>/<id>/all.json      the whole translation as the client reads it, for
                            search, which needs every verse.
 and copies index.json, and writes catalog.json: every translation's name,
 language, licence, copyright and per-book sources in one small file, for the
-translation list and the Sources and licences page. The client builds a translation object from meta.json
-with a sparse `chapters` array and fills a book's slice when it is read, so
-Model.js works on it unchanged.
+translation list and the Sources and licences page. The client builds a
+translation object from meta.json with a sparse `chapters` array and fills a
+book's slice when it is read, so Model.js works on it unchanged.
 
 Output is minified JSON. The host compresses it (brotli or gzip).
 """
@@ -95,10 +95,10 @@ def build(data_dir, out_dir):
 
 
 # ---- The app ---------------------------------------------------------------
-# Model.js and Emergence.js are the plugin's own files, written for QML's
-# `import "Model.js" as Model`. The site loads the same source inside a
-# function and hands back every top-level name as one object, so nothing of
-# theirs leaks into the page and nothing is forked.
+# Model.js and Emergence.js are written as plain scripts that define their
+# names at the top level. The site loads each source inside a function and
+# hands back every top-level name as one object, so nothing of theirs leaks
+# into the page and nothing is forked.
 def wrap(source_path, name):
     with open(source_path, encoding="utf-8") as handle:
         source = handle.read()
@@ -108,26 +108,28 @@ def wrap(source_path, name):
             f"window.{name} = (function() {{\n{source}\nreturn {{ {exports} }};\n}})();\n")
 
 
-SHELL_SKIP = {"sw.js", "dist"}
+# The site's own files at the root of the repository, copied into dist as
+# they are. Everything else there (data, tools, font sources, tests) stays
+# out of the site; data/ is written into dist by build() above.
+SITE = ["app", "icons", "screens", "splash", "index.html",
+        "manifest.webmanifest", "style.css"]
 # Not kept with the shell: Scripture is kept as it is read, and the install
 # sheet's screenshots and iOS's startup images are only ever asked for by the
 # system, one at a time.
 SHELL_LATER = {"data", "screens", "splash"}
 
 
-def build_app(root, web_dir, dist):
-    """Copy web/ (the app's source) into dist, add the plugin's Model.js and
-    Emergence.js, and stamp the service worker with the list of shell files."""
+def build_app(root, dist):
+    """Copy the site's files into dist, add Model.js and Emergence.js, and
+    stamp the service worker with the list of shell files."""
     os.makedirs(dist, exist_ok=True)
     for name in os.listdir(dist):
         if name == "data":
             continue
         stale = os.path.join(dist, name)
         shutil.rmtree(stale) if os.path.isdir(stale) else os.remove(stale)
-    for name in sorted(os.listdir(web_dir)):
-        if name in SHELL_SKIP or name.startswith("."):
-            continue
-        source, target = os.path.join(web_dir, name), os.path.join(dist, name)
+    for name in SITE:
+        source, target = os.path.join(root, name), os.path.join(dist, name)
         if os.path.isdir(source):
             shutil.copytree(source, target)
         else:
@@ -163,7 +165,7 @@ def build_app(root, web_dir, dist):
             with open(path, "rb") as handle:
                 digest.update(rel.encode() + handle.read())
             shell.append(rel)
-    with open(os.path.join(web_dir, "sw.js"), encoding="utf-8") as handle:
+    with open(os.path.join(root, "sw.js"), encoding="utf-8") as handle:
         worker = handle.read()
     digest.update(worker.encode())
     data_version = "0"
@@ -183,7 +185,7 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     root = os.path.abspath(os.path.join(HERE, ".."))
     data_dir = os.path.abspath(args[0] if len(args) > 0 else os.path.join(root, "data"))
-    out_dir = os.path.abspath(args[1] if len(args) > 1 else os.path.join(root, "web", "dist", "data"))
+    out_dir = os.path.abspath(args[1] if len(args) > 1 else os.path.join(root, "dist", "data"))
     if "--app-only" not in sys.argv:
         build(data_dir, out_dir)
-    build_app(root, os.path.join(root, "web"), os.path.dirname(out_dir))
+    build_app(root, os.path.dirname(out_dir))

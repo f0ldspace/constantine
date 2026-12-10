@@ -7,7 +7,7 @@
 //   #/kjv/jhn/3?sheet=…    a sheet over that chapter
 //
 // On a phone the chapter is one column to scroll. On a screen the size of a
-// desk's it is set on pages (pages.js), with the plugin's header and footer.
+// desk's it is set on pages (pages.js).
 import { M, $, $$, esc, icon, state, save, recordChapter, isStill, isPlain, needScript, langOf, pillHtml, toast, copyText, onAppearance, applyAppearance, SIZES } from "./core.js";
 import { pager, paged, onMode } from "./pages.js";
 import * as data from "./data.js";
@@ -251,7 +251,7 @@ function showFailure() {
 function drawHeader() {
   const context = M.bookContext(view.book);
   if (paged()) {
-    // The plugin's header: where the reader is on the left; the translation
+    // The header: where the reader is on the left; the translation
     // and the places the phone keeps in its bar on the right.
     const tool = (name, sheet, label) => '<button type="button" class="tool" data-open="' + sheet + '" aria-label="' + label + '" title="' + label + '">' + icon(name, 20) + "</button>";
     header.innerHTML = '<div class="head"><button type="button" class="head-title" data-open="library" aria-label="Open the library">' +
@@ -290,7 +290,7 @@ function lastPlace() {
 function drawBar() {
   const rtl = M.isRtl(view.tid), prev = neighbour(-1), next = neighbour(1);
   if (paged()) {
-    // The plugin's footer: the chapters on either side by name, and between
+    // The footer: the chapters on either side by name, and between
     // them the way back and the two keys worth knowing first.
     const back = lastPlace();
     bar.innerHTML = '<div class="bar"><button type="button" class="step" data-step="-1" aria-label="Previous chapter"' + (prev ? "" : " disabled") + ">" +
@@ -331,7 +331,7 @@ export function drawChapter() {
   const desk = paged(), single = M.chapterCount(tr, book) === 1;
   let html = '<div class="opener">';
   if (desk) {
-    // The plugin's opener: a book's first chapter prints its title, and every
+    // The opener: a book's first chapter prints its title, and every
     // chapter of a longer book is headed with its number. English says
     // "Chapter 3"; another language heads it with the book's own name.
     html = '<div class="opener' + (chapter === M.firstChapter(tr, book) ? " first" : "") + '">';
@@ -426,7 +426,7 @@ export function selection() {
 
 function applySelection() {
   const selected = selection();
-  // On pages, the verse an address names stays marked, as the plugin's does.
+  // On pages, the verse an address names stays marked.
   const from = paged() ? view.verse : 0, to = view.end || from;
   for (const node of $$(".v", reader)) {
     const n = +node.dataset.v;

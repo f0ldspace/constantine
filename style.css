@@ -496,7 +496,7 @@ h3.sec .count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12e
 
 /* ---- A desk's screen: the chapter on pages (app/pages.js) ------------------ */
 /* html.desk is set where the window is at least 1024 by 600. The chapter is
-   set on pages between the plugin's header and footer; the phone's bar of
+   set on pages between the header and footer; the phone's bar of
    places moves into the header. Nothing above this line changes for it. */
 html.desk { --head: 66px; --bar: 52px; }
 html.desk, html.desk body { height: 100%; overflow: hidden; }

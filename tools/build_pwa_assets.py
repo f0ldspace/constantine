@@ -3,10 +3,10 @@
 
     python3 tools/build_pwa_assets.py        (needs rsvg-convert, from librsvg)
 
-Everything is the dove of the splash, drawn from the path in web/app/core.js,
-so the set stays in step. It writes into web/icons/ and web/splash/ and prints the
-<link rel="apple-touch-startup-image"> tags that web/index.html carries. The
-install-sheet screenshots in web/screens/ are taken from the running site, not
+Everything is the dove of the splash, drawn from the path in app/core.js,
+so the set stays in step. It writes into icons/ and splash/ and prints the
+<link rel="apple-touch-startup-image"> tags that index.html carries. The
+install-sheet screenshots in screens/ are taken from the running site, not
 drawn here. Run it again only when the mark or the colours change.
 """
 import os
@@ -14,8 +14,8 @@ import re
 import subprocess
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-ICONS = os.path.join(ROOT, "web", "icons")
-SPLASH = os.path.join(ROOT, "web", "splash")
+ICONS = os.path.join(ROOT, "icons")
+SPLASH = os.path.join(ROOT, "splash")
 DARK, LIGHT = ("#0f0e0c", "#ece6da"), ("#f4efe4", "#211d17")
 
 # The mark's number, which the icons' addresses carry (?v=) in index.html and
@@ -29,9 +29,9 @@ TILE_GLOW, WHITE = "#2a2620", "#f4efe4"
 
 
 # The dove, its height on the sigil's 40-unit square and the point of it that
-# goes in the middle are the page's own (web/app/core.js).
+# goes in the middle are the page's own (app/core.js).
 def page_mark():
-    with open(os.path.join(ROOT, "web", "app", "core.js"), encoding="utf-8") as handle:
+    with open(os.path.join(ROOT, "app", "core.js"), encoding="utf-8") as handle:
         source = handle.read()
     path = re.search(r'export const DOVE = "([^"]+)"', source).group(1)
     tall = float(re.search(r"export const DOVE_TALL = ([\d.]+)", source).group(1))
@@ -79,7 +79,7 @@ def write(path, text):
         handle.write(text + "\n")
 
 
-# The reader's own line icons (web/app/core.js), on a 24-unit square. Today
+# The reader's own line icons (app/core.js), on a 24-unit square. Today
 # keeps the morning star: it is the verse of the day's glyph, not the app's mark.
 GLYPHS = {
     "today": '<path d="M12 3Q13.7 10.3 19.2 12Q13.7 13.7 12 21Q10.3 13.7 4.8 12Q10.3 10.3 12 3z" fill="{ink}"/>',

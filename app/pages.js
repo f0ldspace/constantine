@@ -1,5 +1,5 @@
-// The chapter set on pages, for a screen the size of a desk's. It follows the
-// plugin's Pages.qml: the chapter is one document, a verse to a row with its
+// The chapter set on pages, for a screen the size of a desk's: one document,
+// a verse to a row with its
 // number hung in a gutter; once the browser has laid it out, Model.paginate
 // works out where the pages break, and a page is a window onto exactly the
 // blocks it holds. A page never ends inside a verse (only a verse taller than
@@ -143,7 +143,7 @@ function snap(value) {
   return Math.floor(bounded / s.cols) * s.cols;
 }
 
-// The page's measurements (Pages.qml's), then where every block sits in the
+// The page's measurements, then where every block sits in the
 // document the browser laid out, then the breaks.
 function measure() {
   const reader = s.reader, spread = $(".spread", reader), leaves = $(".leaves", reader);

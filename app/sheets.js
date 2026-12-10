@@ -24,8 +24,6 @@ function toggle(name, on, label) {
 }
 function plural(count, word) { return count + " " + word + (count === 1 ? "" : "s"); }
 
-const OMARCHY = "https://github.com/sybil-solutions/omarchy-bible";
-
 // ================================================================ Library
 function library(body) {
   const tr = view.tr, group = M.groupOf(view.book);
@@ -72,7 +70,6 @@ function library(body) {
     });
     close();
     if (rows.length) html += "</section>";
-    if (html && !query) html += '<p class="quiet" style="margin-top: 28px">On a desktop? <a href="' + OMARCHY + '" target="_blank" rel="noopener">Bible for Omarchy</a> is the same reader in your Omarchy bar.</p>';
     list.innerHTML = html || '<p class="quiet">No book by that name.</p>';
     $("#lib-top", body).hidden = !!query;
   }
@@ -514,8 +511,7 @@ function settingsSheet(body) {
     '<div class="eyebrow" style="margin: 10px 0 0">Reading</div>' + row("Words of Christ in red", "", toggle("redLetters", state.redLetters, "Words of Christ in red")) +
     row("Reading activity", reading, toggle("tracking", state.tracking, "Reading activity"), true) +
     installRow(row, value) +
-    '<div class="eyebrow" style="margin: 14px 0 0">About</div>' + row("Sources and licences", "Every translation, its licence and its copyright", value(""), false, "data-sheet=\"licences\"") +
-    '<a class="srow last" href="' + OMARCHY + '" target="_blank" rel="noopener"><span><b>Bible for Omarchy</b><small>The same reader in your Omarchy bar</small></span><span class="val">GitHub' + icon("arrow", 16) + "</span></a></div>";
+    '<div class="eyebrow" style="margin: 14px 0 0">About</div>' + row("Sources and licences", "Every translation, its licence and its copyright", value(""), true, "data-sheet=\"licences\"") + "</div>";
   const range = $("#size", body);
   range.addEventListener("input", () => {
     state.fontSize = SIZES[+range.value];
@@ -547,7 +543,6 @@ function licences(body) {
     'Footnotes and cross references are dropped; the words of the text are not changed. The full notices are in <a href="LICENSES.md" target="_blank" rel="noopener">LICENSES.md</a>.</p><div id="lic-list"><p class="quiet">Loading…</p></div>' +
     '<div class="lic"><b>Typefaces</b><p>Literata © 2022 The Literata Project Authors. Newsreader © 2020 The Newsreader Project Authors. Inter © 2016 The Inter Project Authors. JetBrains Mono © 2020 The JetBrains Mono Project Authors. ' +
     'All under the SIL Open Font License 1.1 and served from this site. Chinese, Devanagari, Bengali and Arabic-script text is set in Noto faces (SIL OFL 1.1) fetched from Google Fonts when a translation needs them.</p></div>' +
-    '<div class="lic"><b>Bible for Omarchy</b><p class="prose">This site is the web edition of <a href="' + OMARCHY + '" target="_blank" rel="noopener">Bible for Omarchy</a>, the same reader in your Omarchy bar. Its source, and the tools that build these texts, are there.</p></div>' +
     '<p class="prose" style="margin-top: 16px">Nothing you read, mark or write leaves this device, and there is no account. Anonymous, cookieless visit counts are kept with Cloudflare Web Analytics.</p></div>';
   needNames();
   data.catalog().then((catalog) => {
@@ -569,8 +564,7 @@ function licences(body) {
 }
 
 // ================================================================ Keys
-// Every key the pages answer to, in the order a reader meets them (the
-// plugin's own list, less what only a desktop panel has).
+// Every key the pages answer to, in the order a reader meets them.
 const KEYS = [
   ["Pages", [["Space → l PgDn", "Next page, then the next chapter"], ["⇧Space ← h PgUp", "Previous page"], ["Home  End", "First and last page"], ["[  ]", "Previous, next chapter"], ["{  }", "Previous, next book"]]],
   ["Finding", [["c  g", "Library of books"], ["/", "Search, or go to a reference"], ["d", "Verse of the day"], ["t", "Translation"], ["L", "Language"]]],

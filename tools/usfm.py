@@ -11,7 +11,7 @@ Only what the reader typesets is kept: paragraph and poetry breaks, section
 headings, psalm titles and speakers, plus the character styles for words of
 Christ, translator additions, the divine name, italics, bold and small caps.
 Footnotes, cross references and USFM metadata are dropped. Offsets are string
-indices, which is what QML slices with.
+indices, which is what JavaScript slices with.
 """
 from __future__ import annotations
 

@@ -1,6 +1,6 @@
-// Pure helpers for the Bible panel: canon table, reference parsing, typeset
-// verse HTML, search and snippets. No QML objects here, so the panel can call
-// these without binding loops.
+// Pure helpers for the Bible reader: canon table, reference parsing, typeset
+// verse HTML, search and snippets. Plain JavaScript, no DOM, so tests can run
+// them under node.
 //
 // Translation JSON (data/<id>.json) is a flat list of chapters plus the books
 // the translation actually carries:
@@ -12,7 +12,7 @@
 // written as "<id>:<chapter>:<verse>" and survives a translation switch. The
 // chapter list is positional, so a book whose first chapter is not 1 (the
 // KJV's Rest of Esther starts at chapter 10) records that in firstChapter.
-// Offsets are QML string indices (the build scripts convert USFM offsets).
+// Offsets are JavaScript string indices (the build scripts convert USFM offsets).
 
 // ---- Canon -------------------------------------------------------------
 // Every book any bundled tradition reads, in the order a full Bible prints
@@ -1005,7 +1005,7 @@ function activityView(activity, now) {
 // One passage a day, drawn from every chapter the current translation carries
 // and seeded by the local calendar date. The same day always gives the same
 // passage, midnight gives a new one, and nothing has to be fetched or stored
-// beforehand: the pick is a pure function of the date, and the panel only
+// beforehand: the pick is a pure function of the date, and the reader only
 // remembers which date it last opened on.
 function dailyHash(text, salt) {
   var value = String(text) + (salt === undefined ? "" : "#" + salt);
@@ -1325,9 +1325,9 @@ function chapterFlow(translation, id, chapter, opts) {
 // so the words of every row begin on one edge; a poetry line is a block under
 // it, indented by its level, with its turnover lines indented further. Every
 // block is a <p> of `style.line` pixels a line, and all the space between
-// blocks is top margin, so the panel can work out where each block sits from
+// blocks is top margin, so the reader can work out where each block sits from
 // how many lines it took (see `paginate`). MARK_BLOCK opens every block so
-// the panel can find them after layout.
+// the reader can find them after layout.
 //
 // style = {
 //   line, gap,                    pixels a line, and between two verses

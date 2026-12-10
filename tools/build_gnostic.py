@@ -104,7 +104,7 @@ SENTINELS = PAGE + NOTE + EM_ON + EM_OFF + B_ON + B_OFF
 
 
 def u16(text: str) -> int:
-    """Length in UTF-16 code units, which is what QML string indices count."""
+    """Length in UTF-16 code units, which is what JavaScript string indices count."""
     return len(text.encode("utf-16-le")) // 2
 
 

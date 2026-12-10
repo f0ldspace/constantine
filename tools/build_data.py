@@ -10,7 +10,7 @@ Usage:
     python3 tools/build_data.py .sources data
 
 The .bbl files are downloaded by tools/fetch_sources.sh. Generated JSON is
-committed, so a plugin install needs no build step.
+committed, so the site needs no build step for its data.
 """
 from __future__ import annotations
 
@@ -81,9 +81,9 @@ class Reader:
 
 
 def byte_to_char(text: str) -> list[int]:
-    """Map UTF-8 byte offsets to JS/QML string indices.
+    """Map UTF-8 byte offsets to JS string indices.
 
-    The .bbl offsets are byte offsets, but QML slices UTF-16 code units. Most
+    The .bbl offsets are byte offsets, but JavaScript slices UTF-16 code units. Most
     English text is ASCII, where the two agree; curly quotes and dashes are not.
     """
     raw = text.encode("utf-8")

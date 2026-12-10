@@ -1,6 +1,6 @@
 # Translation notices
 
-The panel ships the public-domain translations bundled by [bible-rs](https://github.com/michaelshimeles/bible-rs). Text is converted from that project's `.bbl` files; nothing here is copied from a copyrighted translation.
+The translation files bundled by [bible-rs](https://github.com/michaelshimeles/bible-rs). Text is converted from that project's `.bbl` files; nothing here is copied from a copyrighted translation.
 
 ## American Standard Version (ASV)
 
@@ -63,7 +63,7 @@ The 1769 KJV text with the books of the 1611 Apocrypha: 1 and 2 Esdras, Tobit, J
 - License: Public Domain
 - Source: eBible.org `eng-Brenton` USFM, <https://ebible.org/Scriptures/eng-Brenton_usfm.zip>
 
-Sir Lancelot C. L. Brenton, *The Septuagint with Apocrypha: Greek and English* (1851). The panel takes 3 and 4 Maccabees, the Letter of Jeremiah and Psalm 151 from it.
+Sir Lancelot C. L. Brenton, *The Septuagint with Apocrypha: Greek and English* (1851). The reader takes 3 and 4 Maccabees, the Letter of Jeremiah and Psalm 151 from it.
 
 ## 1 Enoch and Jubilees
 
@@ -122,40 +122,38 @@ From the USFM editions at eBible.org, built by `tools/fetch_world.sh`. Footnotes
 | German | Lutherbibel 1912 | `deu1912` | Public domain |
 | Polish | Uwspółcześniona Biblia Gdańska © 2018 Fundacja Wrota Nadziei | `polubg` | CC BY-ND 4.0 (unaltered) |
 
-The Indonesian and Urdu editions may not be sold; the Urdu one may not be altered. This plugin is free and prints their words as published, which those licences allow. Check them before any commercial use.
+The Indonesian and Urdu editions may not be sold; the Urdu one may not be altered. This reader is free and prints their words as published, which those licences allow. Check them before any commercial use.
 
 ## Literata
 
 Copyright 2022 The Literata Project Authors (https://github.com/googlefonts/literata).
-Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL.txt`.
+Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-Literata.txt`; the whole faces the slices are cut from are under `font-sources/OFL.txt`.
 
 ## Cormorant Garamond
 
 Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant).
 Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-CormorantGaramond.txt`.
 
-`fonts/CormorantGaramond-MediumItalic.ttf` and `fonts/CormorantGaramond-Medium.ttf` set the artwork share card. They are modified versions: the weight-500 instance of each variable font, cut down to Latin, Latin Extended and Cyrillic and named "Cormorant Garamond Medium", made by `tools/subset_fonts.py plugin`. The website's `web/fonts/cormorant-*.woff2` are slices of the same two fonts.
+`fonts/cormorant-*.woff2` set the verse on an artwork share card: slices of the two variable fonts (Latin, Latin Extended and Cyrillic), made by `tools/subset_fonts.py cormorant`.
 
 ## Newsreader
 
 Copyright 2020 The Newsreader Project Authors (github.com/productiontype/Newsreader).
 Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-Newsreader.txt`.
 
-`fonts/Newsreader-Card.ttf` is one of the faces the artwork card can be set in. It is a modified version: the weight-400, optical-size-60 instance of the variable font, cut down to Latin, Latin Extended and Cyrillic and named "Newsreader Card", made by `tools/subset_fonts.py plugin`.
+`fonts/newsreader-*.woff2` set the verse on an artwork share card: slices of the variable font (Latin and Latin Extended), served with the card editor.
 
 ## Inter
 
 Copyright 2020 The Inter Project Authors (github.com/rsms/inter).
 Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-Inter.txt`.
 
-`fonts/Inter-Card.ttf` is one of the faces the artwork card can be set in. It is a modified version: the weight-500, optical-size-14 instance of the variable font, cut down to Latin, Latin Extended and Cyrillic and named "Inter Card", made by `tools/subset_fonts.py plugin`.
+`fonts/inter-*.woff2` set the reader's own text: slices of the variable font (Latin and Latin Extended).
 
 ## Pinyon Script
 
-Copyright 2024 The Pinyon Project Authors (github.com/SorkinType/Pinyon). Licensed under the SIL Open Font License, Version 1.1. See `web/fonts/OFL-PinyonScript.txt`.
+Copyright 2024 The Pinyon Project Authors (github.com/SorkinType/Pinyon). Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-PinyonScript.txt`.
 
-`web/fonts/pinyon-*.woff2` are slices of the font (Latin, Latin Extended, and a two-letter sample for the typeface picker), made by `tools/subset_fonts.py pinyon`. The website loads them only when the face is chosen for an artwork card.
-
-`fonts/PinyonScript-Card.ttf` is the same font for the plugin's artwork card (licence beside it in `fonts/OFL-PinyonScript.txt`): a modified version, cut down to Latin and Latin Extended and named "Pinyon Script Card", made by `tools/subset_fonts.py plugin`.
+`fonts/pinyon-*.woff2` are slices of the font (Latin, Latin Extended, and a two-letter sample for the typeface picker), made by `tools/subset_fonts.py pinyon`. The reader loads them only when the face is chosen for an artwork card.
 
 Every font above is taken from one fixed commit of github.com/google/fonts, and `tools/subset_fonts.py` refuses a source file whose SHA-256 is not the one it records.

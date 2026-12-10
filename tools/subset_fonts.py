@@ -1,45 +1,33 @@
 #!/usr/bin/env python3
 """Split the website's Literata, Cormorant Garamond and Pinyon Script into unicode-range subsets.
 
-    python3 tools/subset_fonts.py [literata|cormorant|pinyon|plugin]   (needs the Python packages fonttools and brotli)
+    python3 tools/subset_fonts.py [literata|cormorant|pinyon]   (needs the Python packages fonttools and brotli)
 
-The plugin's fonts/Literata*.ttf are whole fonts, about 400 KB each as woff2.
-A browser reading English needs a fifth of that, so the site serves four
-slices per style and lets `unicode-range` fetch only the ones a page uses:
-latin, latin-ext, cyrillic, and `more` (everything else in the font: Greek,
-Vietnamese, the rarer symbols), so no character of the full font is lost.
-Every slice keeps both variable axes and the layout features a browser turns
-on by itself (kerning, ligatures, marks, localised forms); the site asks for
-no others.
+The whole Literata faces (font-sources/Literata*.ttf) are about 400 KB each
+as woff2. A browser reading English needs a fifth of that, so the site serves
+four slices per style and lets `unicode-range` fetch only the ones a page
+uses: latin, latin-ext, cyrillic, and `more` (everything else in the font:
+Greek, Vietnamese, the rarer symbols), so no character of the full font is
+lost. Every slice keeps both variable axes and the layout features a browser
+turns on by itself (kerning, ligatures, marks, localised forms); the site
+asks for no others.
 
 Cormorant Garamond sets the verse on an artwork share card (app/share.js): the
-italic for the words, the upright for the reference. It is not in the plugin,
-so its two variable fonts are fetched once from google/fonts into
-.sources/fonts/ (git-ignored). Its licence is web/fonts/OFL-CormorantGaramond.txt.
+italic for the words, the upright for the reference. Its two variable fonts
+are fetched once from google/fonts into .sources/fonts/ (git-ignored). Its
+licence is fonts/OFL-CormorantGaramond.txt.
 
 Pinyon Script is one more face the card editor offers for the verse, a formal
 round hand. It is fetched the same way, sliced the same way, and registered by
 app/share.js only when a reader chooses it. Beside its slices it gets
 pinyon-sample.woff2, a kilobyte or two holding only the letters "Ag", which is
 all the editor's typeface picker shows of a face that has not been chosen. Its
-licence is web/fonts/OFL-PinyonScript.txt. (It was chosen over faces that
+licence is fonts/OFL-PinyonScript.txt. (It was chosen over faces that
 reserve their name, which a subset may not keep.)
 
-It writes web/fonts/<stem>-<slice>.woff2 and prints the @font-face rules that
-web/style.css carries. Run it again only when a font changes; name a family to
+It writes fonts/<stem>-<slice>.woff2 and prints the @font-face rules that
+style.css carries. Run it again only when a font changes; name a family to
 do only that one.
-
-`plugin` writes the faces the plugin's own artwork card offers beside Literata
-(ArtCard.qml): fonts/CormorantGaramond-MediumItalic.ttf and
-fonts/CormorantGaramond-Medium.ttf, fonts/Newsreader-Card.ttf,
-fonts/Inter-Card.ttf and fonts/PinyonScript-Card.ttf. Qt reads a plain
-TrueType file more surely than a variable one, so each is one instance of its
-variable font (Cormorant at weight 500, Newsreader at 400 and optical size 60,
-Inter at 500 and optical size 14), cut down to the three slices above so far
-as the font has them, and named apart from any font of the system's
-("Cormorant Garamond Medium", "Newsreader Card", "Inter Card", "Pinyon Script
-Card"). Newsreader and Inter come from the same fixed commit of google/fonts.
-It is not among the families done by default.
 """
 import hashlib
 import os
@@ -49,7 +37,6 @@ import urllib.request
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
-from fontTools.varLib import instancer
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -106,7 +93,7 @@ FAMILIES = {
 
 def source_path(key, source):
     if key == "literata":
-        return os.path.join(ROOT, "fonts", source)
+        return os.path.join(ROOT, "font-sources", source)
     path = os.path.join(ROOT, ".sources", "fonts", source)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -119,62 +106,9 @@ def source_path(key, source):
     return path
 
 
-# The plugin's own faces: family key, source, file written, the family it is
-# named, style name, italic, and the place on the variable font's axes it is
-# cut at. Newsreader is cut at the optical size the verse is set near, and
-# Inter at its text size, the one the website's slices carry.
-PLUGIN_FACES = [
-    ("cormorant", "CormorantGaramond-Italic[wght].ttf", "CormorantGaramond-MediumItalic.ttf", "Cormorant Garamond Medium", "Italic", True, {"wght": 500}),
-    ("cormorant", "CormorantGaramond[wght].ttf", "CormorantGaramond-Medium.ttf", "Cormorant Garamond Medium", "Regular", False, {"wght": 500}),
-    ("newsreader", "Newsreader[opsz,wght].ttf", "Newsreader-Card.ttf", "Newsreader Card", "Regular", False, {"wght": 400, "opsz": 60}),
-    ("inter", "Inter[opsz,wght].ttf", "Inter-Card.ttf", "Inter Card", "Regular", False, {"wght": 500, "opsz": 14}),
-    ("pinyon", "PinyonScript-Regular.ttf", "PinyonScript-Card.ttf", "Pinyon Script Card", "Regular", False, None),
-]
-
-
-def plugin_fonts():
-    codes = set()
-    for _, text in SLICES:
-        codes |= points(text)
-    total = 0
-    for key, source, out, family, style, italic, axes in PLUGIN_FACES:
-        font = TTFont(source_path(key, source))
-        if axes:
-            font = instancer.instantiateVariableFont(font, axes)
-        options = subset.Options()
-        options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
-        options.notdef_outline = True
-        subsetter = subset.Subsetter(options)
-        subsetter.populate(unicodes=sorted(codes & set(font.getBestCmap())))
-        subsetter.subset(font)
-        # One plain family, with nothing left that names the variable font it
-        # came from, and a name no font already on the system answers to.
-        full = family + ("" if style == "Regular" else " " + style)
-        names = {1: family, 2: style, 3: full + ";omarchy-bible", 4: full, 6: full.replace(" ", "")}
-        for record in font["name"].names:
-            if record.nameID in names:
-                record.string = names[record.nameID]
-        if axes:
-            font["OS/2"].usWeightClass = axes["wght"]
-        font["OS/2"].fsSelection = (font["OS/2"].fsSelection & ~(1 | 32 | 64)) | (1 if italic else 64)
-        font["head"].macStyle = 2 if italic else 0
-        if "STAT" in font:
-            del font["STAT"]
-        path = os.path.join(ROOT, "fonts", out)
-        font.save(path)
-        total += os.path.getsize(path)
-        print(f"# fonts/{out}: {len(font.getBestCmap())} characters, {os.path.getsize(path) // 1024} KB")
-    print(f"# {total // 1024} KB in all")
-
-
 def main():
     rules = []
     wanted = sys.argv[1:] or list(FAMILIES)
-    if "plugin" in wanted:
-        plugin_fonts()
-        wanted = [key for key in wanted if key != "plugin"]
-        if not wanted:
-            return
     for key, source, style, stem in ((key, *face) for key in wanted for face in FAMILIES[key][2]):
         family, weights = FAMILIES[key][:2]
         path = source_path(key, source)
@@ -202,7 +136,7 @@ def main():
             subsetter = subset.Subsetter(options)
             subsetter.populate(unicodes=sorted(codes))
             subsetter.subset(font)
-            out = os.path.join(ROOT, "web", "fonts", f"{stem}-{name}.woff2")
+            out = os.path.join(ROOT, "fonts", f"{stem}-{name}.woff2")
             subset.save_font(font, out, options)
             print(f"# {os.path.basename(out)}: {len(codes)} characters, {os.path.getsize(out) // 1024} KB")
             if name == "sample":

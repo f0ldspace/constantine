@@ -1,6 +1,6 @@
-// The verse of the day, over one of the plugin's simulations (Emergence.js)
-// drawn on a canvas. The verse is the pick the desktop reader makes: a pure
-// function of the local date and the translation, so both show the same one.
+// The verse of the day, over one of the simulations (Emergence.js)
+// drawn on a canvas. The verse is a pure
+// function of the local date and the translation, so the same one every day.
 import { M, Sims, $, esc, icon, sigil, settings, saveSettings, daily, saveDaily, isStill, isLight, longDate, pillHtml, PAPER, onAppearance } from "./core.js";
 import * as data from "./data.js";
 import { view, go, closeSheets, openSheet } from "./app.js";
@@ -61,7 +61,7 @@ function field(canvas, getIndex, seed) {
     paint();
   }
 
-  // One small shape a point, as Emergence.qml draws them: a halo scaled by the
+  // One small shape a point: a halo scaled by the
   // flash, a dot, or a short stroke turned to the heading.
   function paint() {
     if (!sim) return;

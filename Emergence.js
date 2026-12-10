@@ -2,13 +2,13 @@
 // points that follow a local rule and nothing else; what the eye reads as a
 // swarm keeping time, a flock or a shaft of dust is only that rule, many times.
 //
-// They are written for a desktop shell that is always running: a few hundred
+// They are written for a slow device that is always running: a few hundred
 // points at most, plain arithmetic, no pixels. A simulation only says where
 // its points are (x, y), how bright (alpha), how lit (glow, the halo of a
 // flash), how big (size), and which way they face (angle, with a length for
-// the ones drawn as a stroke); Emergence.qml moves one item per point.
+// the ones drawn as a stroke); the canvas in splash.js moves one item per point.
 //
-// Lengths are in `unit`s, the shell's own scaled pixel, so a simulation looks
+// Lengths are in `unit`s, the canvas's own scaled pixel, so a simulation looks
 // the same at any interface scale.
 
 var SIMS = [
@@ -39,7 +39,7 @@ function clamp(value, low, high) {
   return Math.max(low, Math.min(high, value));
 }
 
-// Plain arrays, which the shell's JavaScript engine reads about twice as
+// Plain arrays, which the JavaScript engine reads about twice as
 // fast as typed ones.
 function zeros(count) {
   var list = new Array(count);
