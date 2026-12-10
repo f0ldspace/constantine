@@ -13,4 +13,4 @@ for id in kjv web bsb asv ylt dby wbs; do
     "https://raw.githubusercontent.com/michaelshimeles/bible-rs/main/data/translations/$id.bbl"
 done
 
-python3 tools/build_data.py .sources data
+bun tools/build_data.ts .sources data

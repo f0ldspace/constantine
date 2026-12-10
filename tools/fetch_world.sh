@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .sources/world
 
-ids=$(python3 -c 'import sys; sys.path.insert(0, "tools"); import build_world; print(" ".join([row[1] for row in build_world.WORLD] + list(build_world.FILLS.values())))')
+ids=$(bun -e 'import { WORLD, FILLS } from "./tools/build_world.ts"; console.log([...WORLD.map((row) => row[1]), ...Object.values(FILLS)].join(" "))')
 for id in $ids; do
   echo "fetching $id"
   curl -fsSL -o ".sources/world/$id.zip" "https://ebible.org/Scriptures/${id}_usfm.zip"
@@ -15,4 +15,4 @@ for id in $ids; do
   unzip -qo ".sources/world/$id.zip" -d ".sources/world/$id"
 done
 
-(cd tools && python3 build_world.py ../.sources/world ../data)
+(cd tools && bun build_world.ts ../.sources/world ../data)

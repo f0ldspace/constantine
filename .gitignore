@@ -3,3 +3,5 @@ tools/__pycache__/
 *.pyc
 dist/
 /.TODO.md
+
+node_modules/

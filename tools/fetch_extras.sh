@@ -23,4 +23,4 @@ for slug in 1-enoch jubilees; do
     "https://raw.githubusercontent.com/jaedenschafer/dead-sea-scrolls-english/main/data/json/$slug.json"
 done
 
-python3 tools/build_extras.py .sources data
+bun tools/build_extras.ts .sources data

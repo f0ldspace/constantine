@@ -60,4 +60,4 @@ mkdir -p "$wiki" "$pages"
 for row in "${WIKI[@]}"; do fetch "$wiki" "$row"; done
 for row in "${PAGES[@]}"; do fetch "$pages" "$row"; done
 
-python3 tools/build_gnostic.py "$wiki" "$pages" data
+bun tools/build_gnostic.ts "$wiki" "$pages" data

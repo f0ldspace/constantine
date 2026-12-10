@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Constantine
+GenericName=Bible reader
+Comment=Read scripture, offline — a local PWA
+Exec=/home/f0ld/constantine/tools/constantine-app.sh
+Icon=constantine
+Categories=Education;
+Keywords=bible;scripture;reader;
+Terminal=false
+StartupWMClass=Constantine
