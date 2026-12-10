@@ -38,10 +38,19 @@ function build(dataDir: string, outDir: string): void {
   let count = 0;
   const catalog: any[] = [];
   const digest = createHash("sha1");
-  for (const name of readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort()) {
+  for (const name of readdirSync(dataDir).filter((f) => f.endsWith(".json") || f.endsWith(".bin")).sort()) {
     const source = join(dataDir, name);
     if (name === "index.json") {
       copyFileSync(source, join(outDir, name));
+      continue;
+    }
+    if (name === "semantic.json" || name === "verses.bin" || name === "verses.json") {
+      // The search extras: the related-words table (build_semantic.ts), and
+      // the verse vectors + their layout (build_verses.ts). Copied verbatim
+      // and hashed into the data version, so the service worker refreshes them.
+      const raw = readFileSync(source);
+      digest.update(raw);
+      writeFileSync(join(outDir, name), raw);
       continue;
     }
     const raw = readFileSync(source);
@@ -85,6 +94,30 @@ function build(dataDir: string, outDir: string): void {
     count += 1;
   }
   dump(join(outDir, "catalog.json"), catalog);
+  // The embedding model (fetched by build_verses.ts) and the onnxruntime
+  // files it runs on: copied under data/ so the service worker caches them
+  // the first time the reader turns on semantic search, and hashed into the
+  // data version so an update replaces them.
+  const modelDir = join(dataDir, "model");
+  if (existsSync(modelDir)) {
+    const out = join(outDir, "model");
+    mkdirSync(out, { recursive: true });
+    for (const file of readdirSync(modelDir).sort()) {
+      const raw = readFileSync(join(modelDir, file));
+      digest.update(raw);
+      writeFileSync(join(out, file), raw);
+    }
+  }
+  const ortDir = join(resolve(dataDir, ".."), "node_modules", "onnxruntime-web", "dist");
+  if (existsSync(ortDir)) {
+    const out = join(outDir, "ort");
+    mkdirSync(out, { recursive: true });
+    for (const file of ["ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]) {
+      const raw = readFileSync(join(ortDir, file));
+      digest.update(raw);
+      writeFileSync(join(out, file), raw);
+    }
+  }
   writeFileSync(join(outDir, "version.txt"), digest.digest("hex").slice(0, 12));
   console.log(`wrote ${count} translations to ${outDir}`);
 }
@@ -107,7 +140,7 @@ function wrap(sourcePath: string, name: string): string {
 // The site's own files at the root of the repository, copied into dist as
 // they are. Everything else there (data, tools, font sources, tests) stays
 // out of the site; data/ is written into dist by build() above.
-const SITE = ["app", "icons", "screens", "splash", "index.html",
+const SITE = ["app", "fonts", "icons", "screens", "splash", "index.html",
   "manifest.webmanifest", "style.css"];
 // Not kept with the shell: Scripture is kept as it is read, and the install
 // sheet's screenshots and iOS's startup images are only ever asked for by the

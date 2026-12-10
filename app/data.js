@@ -108,3 +108,15 @@ export function catalog() {
   }
   return catalogPromise;
 }
+
+// The related-words table for English search (data/semantic.json): word ->
+// related words, mined from an embedding model at build time. English
+// translations only; a failed fetch just leaves search exact.
+let semanticPromise = null;
+export function semantic() {
+  if (!semanticPromise) {
+    semanticPromise = getJson("data/semantic.json").then((table) => table.words || {});
+    semanticPromise.catch(() => { semanticPromise = null; });
+  }
+  return semanticPromise;
+}

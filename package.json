@@ -5,13 +5,19 @@
   "scripts": {
     "build": "bun tools/build_web.ts",
     "check": "bun tools/check_data.ts data",
-    "test": "node --test"
+    "test": "node --test",
+    "serve": "python3 -m http.server 8177 -d dist"
   },
   "devDependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@resvg/resvg-js": "^2.6.2",
     "entities": "^9.0.0",
     "fzstd": "^0.1.1",
     "opencc-js": "^1.4.2",
     "subset-font": "^2.10.0"
-  }
+  },
+  "trustedDependencies": [
+    "onnxruntime-node",
+    "protobufjs"
+  ]
 }

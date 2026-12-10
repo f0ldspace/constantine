@@ -3,6 +3,7 @@
 // the sheet's scrolling body and the route, and draws itself.
 import { M, $, $$, esc, icon, state, settings, activity, save, saveSettings, applyAppearance, isPlain, needScript, needNames, langOf, toast, copyText, whenLabel, SIZES, Sims } from "./core.js";
 import * as data from "./data.js";
+import * as semEngine from "./semantic.js";
 import { view, go, openSheet, closeSheets, backSheet, silent, setTranslation, translationForBook, selection, selectionLabel, selectionText, refreshChapter, redrawLayer, linkTo, here } from "./app.js";
 import { installKind, install } from "./pwa.js";
 
@@ -156,6 +157,12 @@ async function verseText(book, chapter, verse) {
 
 function search(body, route) {
   const tr = view.tr, group = M.groupOf(view.book);
+  // Related words for English search (data/semantic.json): fetched once, in
+  // parallel with typing; another language, or a failed fetch, leaves search exact.
+  const relatedTable = tr.language === "en" ? data.semantic().catch(() => null) : Promise.resolve(null);
+  // The semantic engine is heavier — a one-time model download — so it loads
+  // behind the results and the sheet redraws when it arrives.
+  let semStarted = false, semFailed = false, semToldOnce = false;
   let query = route.params.q || "", scope = route.params.in || "all", words = route.params.words === "1", limit = 60, run = 0, timer = 0;
   body.innerHTML = '<div class="search-top"><label class="field">' + icon("search", 18) +
     '<input type="search" id="s-q" placeholder="Words or a reference" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search">' +
@@ -181,7 +188,8 @@ function search(body, route) {
         '<button type="button" class="past" data-past="' + esc(item) + '">' + icon("clock", 16) + "<span>" + esc(item) + "</span></button>").join("") : "") +
       '<div class="eyebrow" style="margin-top: ' + (state.searches.length ? 20 : 0) + 'px">How search reads what you type</div>' +
       tip("jn 3 · 1co13", "a reference, loosely spelled") + tip("light world", "every word must appear") +
-      tip("“born again”", "an exact phrase") + tip("-flesh", "leave a word out");
+      tip("“born again”", "an exact phrase") + tip("-flesh", "leave a word out") +
+      tip("anxiety", "also finds fear, worry, stress") + tip("fear of failure", "understood as a topic");
   }
   function goTo(ref) {
     chips.hidden = true;
@@ -232,14 +240,69 @@ function search(body, route) {
     if (scope === "book") index = index.filter((row) => row.book === view.book);
     else if (scope === "group" && group) index = index.filter((row) => group.match.indexOf(M.canonBook(row.book).group) >= 0);
     const CAP = 1000;
-    const hits = M.search(index, query, { accent: "#eb4034" }, CAP, tr);
+    const related = await relatedTable;
+    const hits = M.search(index, query, { accent: "#eb4034" }, CAP, tr, related);
     const parsed = M.normalizeSearch(query);
-    out.innerHTML = '<div style="display: flex; justify-content: space-between; gap: 10px"><div class="eyebrow">' + (hits.length >= CAP ? CAP + "+" : hits.length) + " " + (hits.length === 1 ? "verse" : "verses") +
-      (parsed.tokens.length > 1 ? " · every word" : "") + '</div><div class="eyebrow">Canon order</div></div>' +
-      (hits.length ? hits.slice(0, limit).map((hit) => '<button type="button" class="hit" data-go="' + hit.book + ":" + hit.chapter + ":" + hit.number + ":" + (hit.end || 0) + '"><span class="ref">' +
-        esc(hit.reference) + '</span><span class="snip">' + hit.snippet + "</span></button>").join("") +
-        (hits.length > limit ? '<button type="button" class="more" data-more>Show more</button>' : "")
-        : '<p class="quiet">Nothing in ' + esc(scope === "book" ? M.bookName(tr, view.book) : (scope === "group" && group ? "the " + group.title : M.translationName(view.tid))) + " has " + (parsed.tokens.length > 1 ? "all of those words" : "that word") + ".</p>");
+    const where = esc(scope === "book" ? M.bookName(tr, view.book) : (scope === "group" && group ? "the " + group.title : M.translationName(view.tid)));
+    // Semantic matches: the model embeds the whole query, so verses about
+    // "fear of failure" reach verses that share none of its words.
+    let semHits = [];
+    if (tr.language === "en" && !semFailed && semEngine.ready()) {
+      try {
+        const engine = semEngine.ready();
+        semHits = M.semantic(index, await semEngine.embed(parsed.tokens.join(" ") || query), engine.bin, engine.header, { accent: "#eb4034" }, 40, tr);
+      } catch (error) { semHits = []; }
+    }
+    const key = (hit) => hit.book + ":" + hit.chapter + ":" + hit.number;
+    const exactHits = hits.filter((hit) => !hit.via);
+    const exactKeys = new Set(exactHits.map(key));
+    const semKeys = new Set(semHits.map(key));
+    const relHits = hits.filter((hit) => hit.via && !semKeys.has(key(hit)));
+    semHits = semHits.filter((hit) => !exactKeys.has(key(hit)));
+    const ordered = exactHits.concat(semHits, relHits);
+    const exactCount = exactHits.length;
+    const shown = ordered.slice(0, limit);
+    const hitHtml = (list) => list.map((hit) => '<button type="button" class="hit" data-go="' + hit.book + ":" + hit.chapter + ":" + hit.number + ":" + (hit.end || 0) + '"><span class="ref">' +
+      esc(hit.reference) + '</span><span class="snip">' + hit.snippet + "</span></button>").join("");
+    // The related band explains itself: the words it reached through.
+    const names = [];
+    for (const token of parsed.tokens) {
+      for (const word of (related && related[token]) || []) {
+        if (names.length >= 5) break;
+        if (names.indexOf(word) < 0) names.push(word);
+      }
+    }
+    // One-time note while the semantic engine loads; the redraw when it lands
+    // replaces the note with the related-verses band.
+    function loadingNote() {
+      if (tr.language !== "en" || semEngine.ready()) return "";
+      if (semFailed) {
+        if (semToldOnce) return "";
+        semToldOnce = true;
+        return '<p class="quiet">Related verses could not be loaded — they will come with a later search once you are online.</p>';
+      }
+      if (!semStarted) {
+        semStarted = true;
+        semEngine.ensure((line) => {
+          const node = $("#s-sem", out);
+          if (node) node.textContent = line;
+        }).then(() => { if (mine === run) draw(); }).catch(() => { semFailed = true; if (mine === run) draw(); });
+      }
+      return '<p class="quiet" id="s-sem">Loading related verses…</p>';
+    }
+    if (!ordered.length) {
+      out.innerHTML = '<p class="quiet">Nothing in ' + where + " has " + (parsed.tokens.length > 1 ? "all of those words" : "that word") + ".</p>" + loadingNote();
+      return;
+    }
+    out.innerHTML =
+      (exactCount ? '<div style="display: flex; justify-content: space-between; gap: 10px"><div class="eyebrow">' + (exactCount >= CAP ? CAP + "+" : exactCount) + " " + (exactCount === 1 ? "verse" : "verses") +
+        (parsed.tokens.length > 1 ? " · every word" : "") + '</div><div class="eyebrow">Canon order</div></div>' + hitHtml(shown.filter((hit) => !hit.via && !hit.sem))
+        : '<p class="quiet">Nothing in ' + where + " has " + (parsed.tokens.length > 1 ? "all of those words" : "that word") +
+          (semHits.length || relHits.length ? " itself, but these are close" : "") + ".</p>") +
+      (shown.some((hit) => hit.sem) ? '<div class="eyebrow" style="margin-top: ' + (exactCount ? 20 : 0) + 'px">Related verses</div>' + hitHtml(shown.filter((hit) => hit.sem)) : "") +
+      (shown.some((hit) => hit.via) ? '<div class="eyebrow" style="margin-top: 20px">Related · ' + esc(names.join(" · ")) + "</div>" + hitHtml(shown.filter((hit) => hit.via)) : "") +
+      (ordered.length > limit ? '<button type="button" class="more" data-more>Show more</button>' : "") +
+      loadingNote();
   }
   function draw() {
     run++;

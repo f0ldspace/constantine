@@ -98,7 +98,10 @@ function main(): void {
   const dataDir = process.argv[2] ?? "data";
   let failures = 0;
   for (const file of readdirSync(dataDir).filter((f) => f.endsWith(".json")).sort()) {
-    if (file === "index.json") continue;
+    // index.json is the panel list; semantic.json and verses.json are the
+    // search tables from build_semantic.ts and build_verses.ts. None are
+    // translations to validate.
+    if (file === "index.json" || file === "semantic.json" || file === "verses.json") continue;
     const raw = JSON.parse(readFileSync(join(dataDir, file), "utf-8"));
     const problems = check(file, raw);
     if (problems.length) {

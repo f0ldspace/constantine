@@ -746,29 +746,140 @@ function buildSearchIndex(translation) {
   return index;
 }
 
-function search(index, query, opts, limit, translation) {
+// English queries can reach past the printed words: data/semantic.json maps
+// each word to related words (built by tools/build_semantic.ts, which ran a
+// small embedding model at build time so the phone never does). A token is
+// satisfied by itself or any of its related words; verses found only through
+// a related word form a second band, after the exact matches, and carry the
+// word that matched (via) for the snippet highlight. Without a table, or for
+// another language, search is exact as before.
+function search(index, query, opts, limit, translation, related) {
   var parsed = normalizeSearch(query);
   var out = [];
   if (!parsed.tokens.length) return out;
   var cap = limit || 80;
-  for (var i = 0; i < index.length && out.length < cap; i++) {
-    var row = index[i], ok = true;
-    for (var e = 0; e < parsed.exclude.length; e++) {
+  var groups = [];
+  for (var g = 0; g < parsed.tokens.length; g++) {
+    var terms = [parsed.tokens[g]];
+    var extra = related && related[parsed.tokens[g]];
+    for (var r = 0; extra && r < extra.length; r++) {
+      if (terms.indexOf(extra[r]) < 0) terms.push(extra[r]);
+    }
+    groups.push(terms);
+  }
+  var exact = [], around = [], row, ok, via, rank, t, e;
+  for (var i = 0; i < index.length && exact.length + around.length < cap; i++) {
+    row = index[i];
+    ok = true;
+    for (e = 0; e < parsed.exclude.length; e++) {
       if (row.low.indexOf(parsed.exclude[e]) >= 0) { ok = false; break; }
     }
     if (!ok) continue;
-    for (var t = 0; t < parsed.tokens.length; t++) {
-      if (row.low.indexOf(parsed.tokens[t]) < 0) { ok = false; break; }
+    for (t = 0; t < groups.length; t++) {
+      if (row.low.indexOf(groups[t][0]) < 0) { ok = false; break; }
     }
-    if (!ok) continue;
+    if (ok) {
+      exact.push(hit(row, parsed.tokens[0], null, 0));
+      continue;
+    }
+    if (!related) continue;
+    ok = true; via = null; rank = 0;
+    for (t = 0; t < groups.length; t++) {
+      var terms = groups[t], at = -1;
+      for (var k = 0; k < terms.length; k++) {
+        if (row.low.indexOf(terms[k]) >= 0) { at = k; break; }
+      }
+      if (at < 0) { ok = false; break; }
+      if (at > 0 && via === null) { via = terms[at]; rank = at; }
+    }
+    if (ok) around.push(hit(row, via || parsed.tokens[0], via, rank));
+  }
+  // Verses reached through the closest related word come first, canon order
+  // within; the exact band above is untouched canon order.
+  around.sort(function (a, b) { return a.rank - b.rank; });
+  for (i = 0; i < exact.length; i++) out.push(exact[i]);
+  for (i = 0; i < around.length; i++) out.push(around[i]);
+  return out;
+
+  function hit(row, term, via, rank) {
+    return {
+      book: row.book, chapter: row.chapter, index: row.index, number: row.number, end: row.end,
+      reference: referenceLabel(translation, row.book, row.chapter, row.number, row.end),
+      snippet: snippet(row.text, term, opts),
+      text: row.text, via: via, rank: rank
+    };
+  }
+}
+
+// ---- Semantic search --------------------------------------------------
+// data/verses.bin holds one int8 vector per verse of the World English Bible
+// (tools/build_verses.ts: the fp32 unit vector times 127, rounded), and
+// data/verses.json holds the layout: the books in canon order with their
+// chapter counts, then the verse count of every chapter in the same flat
+// order. The phone embeds only the query (app/semantic.js runs the small
+// model it keeps in data/model/) and scores the verses by cosine, so a
+// phrase like "fear of failure" reaches verses that share none of its
+// words. Matches open in whatever translation is being read.
+var SEMANTIC_DIM = 384, SEMANTIC_FLOOR = 0.56, SEMANTIC_CAP = 40;
+
+function semantic(index, query, bin, header, opts, limit, translation) {
+  if (!query || !bin || !header || !query.length) return [];
+  var layout = header.layout || (header.layout = semanticLayout(header));
+  // Each row's vector, resolved once per index and layout: the flat chapter
+  // the row's book and chapter land on, then the verse number inside it.
+  if (index.semFor !== header) {
+    var map = new Int32Array(index.length).fill(-1);
+    for (var i = 0; i < index.length; i++) {
+      var row = index[i], book = layout.bookAt[row.book];
+      if (!book) continue;
+      var c = row.chapter - 1;
+      if (c < 0 || c >= book.chapters) continue;
+      var flat = book.first + c, number = row.number;
+      if (number < 1 || number > header.counts[flat]) continue;
+      map[i] = layout.verseStart[flat] + number - 1;
+    }
+    index.semFor = header;
+    index.semMap = map;
+  }
+  var norm = 0;
+  for (var d = 0; d < query.length; d++) norm += query[d] * query[d];
+  norm = Math.sqrt(norm) || 1;
+  var scored = [];
+  for (i = 0; i < index.length; i++) {
+    var at = index.semMap[i];
+    if (at < 0) continue;
+    var s = 0, base = at * SEMANTIC_DIM;
+    for (d = 0; d < SEMANTIC_DIM; d++) s += bin[base + d] * query[d];
+    s = s / 127 / norm;
+    if (s >= SEMANTIC_FLOOR) scored.push([s, i]);
+  }
+  scored.sort(function (a, b) { return b[0] - a[0]; });
+  var out = [];
+  var cap = Math.min(limit || SEMANTIC_CAP, SEMANTIC_CAP);
+  for (i = 0; i < scored.length && out.length < cap; i++) {
+    var row = index[scored[i][1]];
     out.push({
       book: row.book, chapter: row.chapter, index: row.index, number: row.number, end: row.end,
       reference: referenceLabel(translation, row.book, row.chapter, row.number, row.end),
-      snippet: snippet(row.text, parsed.tokens[0], opts),
-      text: row.text
+      snippet: snippet(row.text, "\u0000", opts),
+      text: row.text, via: null, sem: true, score: scored[i][0]
     });
   }
   return out;
+}
+
+function semanticLayout(header) {
+  var bookAt = {}, chapters = 0;
+  for (var b = 0; b < header.books.length; b++) {
+    bookAt[header.books[b][0]] = { first: chapters, chapters: header.books[b][1] };
+    chapters += header.books[b][1];
+  }
+  var verseStart = new Int32Array(header.counts.length), verse = 0;
+  for (var c = 0; c < header.counts.length; c++) {
+    verseStart[c] = verse;
+    verse += header.counts[c];
+  }
+  return { bookAt: bookAt, verseStart: verseStart };
 }
 
 function snippet(text, token, opts) {
