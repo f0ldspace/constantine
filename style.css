@@ -141,6 +141,7 @@ svg { display: block; flex: none; }
 .v .n i { position: absolute; inset-inline-end: 0; top: calc(var(--fs) * var(--scr-scale) * var(--scr-lh) - 2px); display: flex; flex-direction: column; gap: 3px; align-items: flex-end; font-style: normal; }
 .v .n i svg { width: 10px; height: 10px; color: var(--accent); }
 .v .n i b { width: 4px; height: 4px; border-radius: 50%; background: var(--soft); margin-inline-end: 3px; }
+.v .n i b.mk { background: var(--accent); }
 .v .t { flex: 1; min-width: 0; font-family: var(--scr-font); font-size: calc(var(--fs) * var(--scr-scale)); line-height: var(--scr-lh); color: var(--scr); text-wrap: pretty; overflow-wrap: break-word; }
 .v .t font { color: var(--christ); }
 .v .t i { font-style: italic; }
@@ -233,8 +234,9 @@ h3.sec .count { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12e
 .cell { position: relative; height: 58px; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-family: var(--serif); font-size: 18px; border: 1px solid var(--rule); color: var(--ink); }
 .cell.read { color: var(--soft); }
 .cell.read::after { content: ""; position: absolute; bottom: 7px; left: 50%; margin-left: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.cell.mark::before { content: ""; position: absolute; top: 7px; left: 50%; margin-left: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
 .cell.here { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-.cell.here::after { display: none; }
+.cell.here::after, .cell.here::before { display: none; }
 .legend { display: flex; align-items: center; gap: 14px; margin-top: 20px; font-size: 12px; color: var(--faint); }
 .legend span { display: flex; align-items: center; gap: 6px; }
 .legend .d { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); } .legend .s { width: 10px; height: 10px; border-radius: 3px; background: var(--ink); }

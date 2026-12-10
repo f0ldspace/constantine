@@ -203,7 +203,7 @@ async function showPage(route, mine) {
   }
   Object.assign(route, { tid: tid, book: book, chapter: chapter, verse: verse, end: end });
 
-  const fresh = !M.translationMeta(state.home) || (tid !== state.translation && tid !== state.home && !M.translationMeta(tid).extended && !pageShown);
+  const fresh = !M.translationMeta(state.home) || (tid !== state.translation && tid !== state.home && !pageShown);
   if (fresh) state.home = tid;
   // Opening again on the chapter last read, the pages turn to where it was left.
   view.resume = !pageShown && !verse && state.last.book === book && state.last.chapter === chapter ? state.last.verse || 0 : 0;
@@ -312,7 +312,8 @@ function drawBar() {
 function verseRow(item, selected) {
   const key = M.verseKey(view.book, view.chapter, item.number);
   const colour = state.highlights[key];
-  const marks = (state.bookmarks[key] ? icon("bookmark", 10, 2.4) : "") + (state.notes[key] ? "<b></b>" : "");
+  const at = state.mark && state.mark.book === view.book && state.mark.chapter === view.chapter ? state.mark.verse : 0;
+  const marks = (at === item.number ? '<b class="mk"></b>' : "") + (state.bookmarks[key] ? icon("bookmark", 10, 2.4) : "") + (state.notes[key] ? "<b></b>" : "");
   // A paragraph or stanza mark at the very end of a verse is the gap before
   // the next one, which the rows already keep.
   const html = item.html.replace(/(?:<br\/>|&nbsp;)+$/, "") || "&nbsp;";
@@ -711,9 +712,29 @@ document.addEventListener("keydown", (event) => {
   else if (key === "n") used = act('[data-act="note"]');
   else if (key === "y" || key === "Enter") used = act('[data-act="copy"]');
   else if (key === "i") used = act('[data-act="share"]');
+  else if (key === "p") markPoint();
+  else if (key === "P") goMark();
   else used = false;
   if (used) event.preventDefault();
 });
+
+// p: mark the point the page is open at, to find again from the chapters
+// overview after jumping around. A chosen verse is the point; otherwise the
+// verse the page opens with. Pressing it again moves the mark on.
+function markPoint() {
+  const verse = selection()[0] || (view.verse > 0 && pager.verseShowing(view.verse) ? view.verse : 0) || pager.firstVerse() || 0;
+  state.mark = { book: view.book, chapter: view.chapter, verse: verse };
+  save(); refreshChapter();
+  toast("Marked " + M.referenceLabel(view.tr, view.book, view.chapter, verse || undefined));
+}
+
+// P: back to the mark, wherever the jumping around has led. The verse it
+// names is opened, so the page turns to it and it flashes.
+function goMark() {
+  const mark = state.mark;
+  if (!mark || !M.canonBook(mark.book)) { toast("No mark yet"); return; }
+  return go({ book: mark.book, chapter: mark.chapter, verse: mark.verse || 0 });
+}
 
 function resize(delta) {
   const at = SIZES.indexOf(Number(state.fontSize)), next = M.clamp((at < 0 ? 2 : at) + delta, 0, SIZES.length - 1);

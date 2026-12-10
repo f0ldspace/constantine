@@ -16,7 +16,7 @@ import { readdirSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { decompress } from "fzstd";
 import { dump, readJson, readFileSync, die, f2, pad, rpad } from "./lib.ts";
-import { CANON } from "./build_extras.ts";
+import { CANON } from "./canon.ts";
 
 const CHAPTER_COUNT = CANON.reduce((sum, book) => sum + book[3], 0); // 1189
 
@@ -206,26 +206,10 @@ function main(): void {
     const verses = data.chapters.reduce((sum: number, ch: any[]) => sum + ch.length, 0);
     console.log(`${pad(out.split("/").pop(), 12)} ${f2(statSync(out).size / 1_000_000)} MB  ${rpad(verses, 6)} verses  ${data.name}`);
   }
-
-  // Keep the full index (with KJVA and the apocrypha) when it is there;
-  // a fresh checkout of the seven .bbl sources only knows those seven.
-  const indexPath = join(outDir, "index.json");
-  let existing: any = null;
-  try {
-    existing = readJson(indexPath);
-  } catch {
-    existing = null;
-  }
-  let rows: any[];
-  if (existing && existing.schema === 2) {
-    const extras = (existing.translations ?? []).filter((entry: any) =>
-      entry.id === "kjva" || entry.id === "apocrypha");
-    rows = written.map((data) => ({ id: data.id, abbrev: data.abbrev, name: data.name, books: data.books.length }))
-      .concat(extras);
-  } else {
-    rows = written.map((data) => ({ id: data.id, abbrev: data.abbrev, name: data.name, books: data.books.length }));
-  }
-  dump(indexPath, { schema: 2, translations: rows });
+  dump(join(outDir, "index.json"), {
+    schema: 2,
+    translations: written.map((data) => ({ id: data.id, abbrev: data.abbrev, name: data.name, books: data.books.length })),
+  });
 }
 
 if (import.meta.main) main();

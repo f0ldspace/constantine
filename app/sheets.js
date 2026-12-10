@@ -28,7 +28,7 @@ function plural(count, word) { return count + " " + word + (count === 1 ? "" : "
 // ================================================================ Library
 function library(body) {
   const tr = view.tr, group = M.groupOf(view.book);
-  const chips = M.GROUPS.map((g) => chip(g.id === "gnostic" ? "Gnostic" : g.title, group && g.id === group.id, 'data-group="' + g.id + '"')).join("");
+  const chips = M.GROUPS.map((g) => chip(g.title, group && g.id === group.id, 'data-group="' + g.id + '"')).join("");
   const recents = state.recent.map((item) => '<button type="button" class="recent" data-place="' + item.book + ":" + item.chapter + ":" + (item.verse || 0) + '"><b>' +
     esc(M.canonReference(item.book, item.chapter, 0)) + "</b><span>" + esc(whenLabel(item.at) || "Earlier") + "</span></button>").join("");
   const marks = Object.keys(state.bookmarks).sort((a, b) => state.bookmarks[b] - state.bookmarks[a]).slice(0, 24).map((key) => {
@@ -36,8 +36,7 @@ function library(body) {
     return '<button type="button" class="recent" data-place="' + esc(key) + '"><b>' + esc(M.canonReference(part[0], +part[1], +part[2])) +
       "</b><span>" + esc(whenLabel(state.bookmarks[key]) || "Saved") + "</span></button>";
   }).join("");
-  body.innerHTML = title("Library", M.CANON.length + " books across the traditions. " + M.translationAbbrev(view.tid) + " prints " + tr.books.length +
-      "; the others open in the translation that carries them.") +
+  body.innerHTML = title("Library", M.CANON.length + " books, Old Testament and New. " + M.translationAbbrev(view.tid) + " prints them all.") +
     '<div class="pad" style="margin-top: 16px"><label class="field">' + icon("search", 18) +
     '<input type="search" id="lib-q" placeholder="Book or reference — “1 cor”, “jn 3:16”" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Book or reference"></label></div>' +
     '<div id="lib-top"><div class="chips">' + chips + "</div>" +
@@ -48,14 +47,13 @@ function library(body) {
 
   function draw(query) {
     const rows = M.libraryRows(tr, query);
-    let html = "", open = false, wide = false;
+    let html = "", open = false;
     const close = () => { if (open) { html += "</div>"; open = false; } };
-    const grid = () => { if (!open) { html += '<div class="books' + (wide || query ? " wide" : "") + '">'; open = true; } };
+    const grid = () => { if (!open) { html += '<div class="books' + (query ? " wide" : "") + '">'; open = true; } };
     rows.forEach((row, at) => {
       if (row.type === "group") {
         close();
         if (at) html += "</section>";
-        wide = row.id === "deutero" || row.id === "gnostic";
         html += '<section class="group" id="g-' + row.id + '"><h3 class="sec"><span>' + esc(row.title) + '</span><span class="count">' + plural(row.total, "book") + "</span></h3>";
       } else if (row.type === "section") {
         close();
@@ -66,7 +64,7 @@ function library(body) {
         html += '<button type="button" class="bk' + (tagged ? " via" : "") + '" data-book="' + row.id + '" data-n="' + row.chapters + '">' +
           (row.id === view.book ? '<span class="here"></span>' : "") + '<span class="nm">' + esc(row.name) + "</span>" +
           (tagged ? '<span class="tag">' + esc(M.translationAbbrev(target)) + "</span>" : "") +
-          (wide || query ? '<span class="ct">' + row.chapters + "</span>" : "") + "</button>";
+          (query ? '<span class="ct">' + row.chapters + "</span>" : "") + "</button>";
       }
     });
     close();
@@ -109,19 +107,22 @@ function chapters(body, route) {
   const tr = view.tr, id = M.canonBook(route.params.book) ? route.params.book : view.book;
   const first = M.firstChapter(tr, id), count = M.chapterCount(tr, id), context = M.bookContext(id);
   const recent = state.recent.find((item) => item.book === id);
+  const mark = state.mark && state.mark.book === id ? state.mark : null;
   let cells = "";
   for (let n = first; n < first + count; n++) {
     const here = id === view.book && n === view.chapter;
-    cells += '<button type="button" class="cell' + (here ? " here" : (activity.seen.indexOf(id + ":" + n) >= 0 ? " read" : "")) + '" data-chapter="' + n + '"' +
-      (here ? ' aria-current="true"' : "") + ">" + n + "</button>";
+    cells += '<button type="button" class="cell' + (here ? " here" : (activity.seen.indexOf(id + ":" + n) >= 0 ? " read" : "")) + (mark && mark.chapter === n ? " mark" : "") +
+      '" data-chapter="' + n + '"' + (here ? ' aria-current="true"' : "") + ">" + n + "</button>";
   }
   const at = M.canonIndex(id), prev = M.CANON[at - 1], next = M.CANON[at + 1];
   body.innerHTML = title(M.bookName(tr, id), "", "Library") +
     '<div class="pad" style="padding-top: 6px"><div class="eyebrow">' + esc(context.label) + " · " + plural(count, "chapter") + "</div>" +
     (recent ? '<button type="button" class="card" style="height: 56px; margin-top: 18px; padding: 0 16px" data-chapter="' + recent.chapter + '" data-verse="' + (recent.verse || 0) + '">' +
       '<span><span class="eyebrow">Continue</span><span class="ref" style="font-size: 16px; margin-top: 2px">' + esc(M.referenceLabel(tr, id, recent.chapter, recent.verse || undefined)) + "</span></span>" + icon("arrow", 18) + "</button>" : "") +
+    (mark ? '<button type="button" class="card" style="height: 56px; margin-top: 8px; padding: 0 16px" data-mark="' + mark.chapter + '" data-verse="' + (mark.verse || 0) + '">' +
+      '<span><span class="eyebrow">Your mark</span><span class="ref" style="font-size: 16px; margin-top: 2px">' + esc(M.referenceLabel(tr, id, mark.chapter, mark.verse || undefined)) + "</span></span>" + icon("arrow", 18) + "</button>" : "") +
     '<div class="grid">' + cells + "</div>" +
-    '<div class="legend"><span><span class="d"></span>read</span><span><span class="s"></span>you are here</span></div>' +
+    '<div class="legend"><span><span class="d"></span>read</span><span><span class="s"></span>you are here</span>' + (mark ? '<span><span class="d"></span>your mark</span>' : "") + "</div>" +
     '<div class="pager">' + (prev ? '<button type="button" data-book="' + prev.id + '">' + icon("left", 15) + " " + esc(M.bookName(tr, prev.id)) + "</button>" : "<span></span>") +
     (next ? '<button type="button" data-book="' + next.id + '">' + esc(M.bookName(tr, next.id)) + " " + icon("right", 15) + "</button>" : "") + "</div></div>";
   body.onclick = (event) => {
@@ -130,6 +131,8 @@ function chapters(body, route) {
     if (target.closest("[data-back]")) return backSheet("library");
     const cell = target.closest("[data-chapter]");
     if (cell) return go({ book: id, chapter: +cell.dataset.chapter, verse: +(cell.dataset.verse || 0) });
+    const markBtn = target.closest("[data-mark]");
+    if (markBtn) return go({ book: id, chapter: +markBtn.dataset.mark, verse: +(markBtn.dataset.verse || 0) });
     const book = target.closest("[data-book]");
     if (book) openSheet("chapters", { book: book.dataset.book }, { replace: true });
   };
@@ -372,7 +375,7 @@ function translation(body, route) {
       if (!node) continue;
       const item = M.translationMeta(entry.id);
       const lead = item && item.english && item.english !== item.name ? item.english + " · " : "";
-      node.textContent = lead + (entry.id === "gnostic" ? "Eleven texts · public domain" : plural(entry.books, "book") + " · " + entry.license);
+      node.textContent = lead + plural(entry.books, "book") + " · " + entry.license;
     }
   }).catch(() => {});
   body.onclick = (event) => {
@@ -630,7 +633,7 @@ function licences(body) {
 // Every key the pages answer to, in the order a reader meets them.
 const KEYS = [
   ["Pages", [["Space → l PgDn", "Next page, then the next chapter"], ["⇧Space ← h PgUp", "Previous page"], ["Home  End", "First and last page"], ["[  ]", "Previous, next chapter"], ["{  }", "Previous, next book"]]],
-  ["Finding", [["c  g", "Library of books"], ["/", "Search, or go to a reference"], ["d", "Verse of the day"], ["t", "Translation"], ["L", "Language"]]],
+  ["Finding", [["c  g", "Library of books"], ["/", "Search, or go to a reference"], ["d", "Verse of the day"], ["p  P", "Mark your place · back to it"], ["t", "Translation"], ["L", "Language"]]],
   ["A verse", [["j k ↓ ↑", "Next, previous verse"], ["1–6  0", "Highlight · clear it"], ["b", "Bookmark"], ["n", "Write a note"], ["y  ↵", "Copy with its reference"], ["i", "Share as a card"]]],
   ["The page", [["+  −", "Larger, smaller text"], ["r", "Words of Christ in red"], ["?", "These keys"], ["Esc", "Back, then close"]]]
 ];

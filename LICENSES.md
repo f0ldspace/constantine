@@ -51,58 +51,6 @@ The World English Bible is in the public domain. “World English Bible” is a 
 
 Young's Literal Translation (Robert Young, 1898). Public domain.
 
-## King James Version + Apocrypha (KJVA)
-
-- License: Public Domain (outside the United Kingdom)
-- Source: eBible.org `eng-kjv` USFM, <https://ebible.org/Scriptures/eng-kjv_usfm.zip>
-
-The 1769 KJV text with the books of the 1611 Apocrypha: 1 and 2 Esdras, Tobit, Judith, the Rest of Esther, Wisdom, Ecclesiasticus, Baruch (with the Epistle of Jeremiah), the Song of the Three, Susanna, Bel and the Dragon, the Prayer of Manasseh, and 1 and 2 Maccabees. The canonical 66 books in KJVA are the same text as the bundled KJV. Public domain outside the United Kingdom, where the Crown's letters patent apply.
-
-## Brenton's Septuagint (additional books)
-
-- License: Public Domain
-- Source: eBible.org `eng-Brenton` USFM, <https://ebible.org/Scriptures/eng-Brenton_usfm.zip>
-
-Sir Lancelot C. L. Brenton, *The Septuagint with Apocrypha: Greek and English* (1851). The reader takes 3 and 4 Maccabees, the Letter of Jeremiah and Psalm 151 from it.
-
-## 1 Enoch and Jubilees
-
-- License: Public Domain
-- Translation: R. H. Charles, *The Apocrypha and Pseudepigrapha of the Old Testament* (Oxford, 1913)
-- Source: verse-aligned JSON from <https://github.com/jaedenschafer/dead-sea-scrolls-english> (Charles's translation; the repository's formatting is CC BY 4.0)
-
-Both books are canonical in the Ethiopian Orthodox Tewahedo Church. Charles's editorial brackets are kept.
-
-## Gnostic Gospels (GNOS)
-
-- License: Public Domain. Every text is a translation its translator has committed to the public domain; each dedication is quoted below.
-- Translators: Mark M. Mattison, and Samuel Zinner (edited by Mark M. Mattison)
-- Built by `tools/fetch_gnostic.sh` and `tools/build_gnostic.py`. Codex page numbers, footnote markers and the translators' notes are left out; the words of the translations are not changed.
-
-| Text | Translation | Source |
-| --- | --- | --- |
-| Gospel of Thomas (NHC II,2) | Mark M. Mattison | <https://www.luminescence-llc.net/gospels/thomas> |
-| Gospel of Mary (BG 8502,1) | Mark M. Mattison | <https://www.luminescence-llc.net/gospels/mary>, via the Gnostic Gospels reading edition's wiki, <https://github.com/sybil-solutions/gnostic-gospels> |
-| Gospel of Truth (NHC I,3) | Mark M. Mattison | <https://www.luminescence-llc.net/gospels/truth> |
-| Apocryphon of John (NHC II,1; *The Secret Writing According to John*) | Samuel Zinner, edited by Mark M. Mattison; the Codex II text | <https://othergospels.com/john/> (data file <https://othergospels.com/john/zinner.json>) |
-| Gospel of Philip (NHC II,3) | Mark M. Mattison | <https://www.luminescence-llc.net/gospels/philip> |
-| Gospel of Judas (Codex Tchacos 3) | Mark M. Mattison | <https://www.luminescence-llc.net/gospels/judas>, via the reading edition's wiki |
-| Hypostasis of the Archons (NHC II,4; *The Substance of the Archons*) | Samuel Zinner, edited by Mark M. Mattison | <https://www.luminescence-llc.net/the-substance-of-the-archons> |
-| On the Origin of the World (NHC II,5) | Samuel Zinner, edited by Mark M. Mattison | <https://www.luminescence-llc.net/on-the-origin-of-the-world> |
-| The Thunder, Perfect Mind (NHC VI,2) | Samuel Zinner, edited by Mark M. Mattison | <https://www.luminescence-llc.net/thunder-perfect-mind> |
-| Dialogue of the Savior (NHC III,5) | Samuel Zinner, edited by Mark M. Mattison | <https://www.luminescence-llc.net/dialogue-of-the-savior> |
-| Gospel of the Egyptians (NHC III,2, with Codex IV for the lost pages III 45–48; *The Sacred Book of the Great Unseen Spirit*) | Samuel Zinner, edited by Mark M. Mattison | <https://www.luminescence-llc.net/the-sacred-book-of-the-great-unseen-spirit> |
-
-Each page for Thomas, Mary, Truth, Philip, Judas, the Substance of the Archons, On the Origin of the World, Thunder, the Dialogue of the Savior and the Sacred Book of the Great Unseen Spirit opens with this notice (luminescence-llc.net is Mattison's site; gospels.net redirects to it):
-
-> The following translation has been committed to the public domain and may be freely copied and used, changed or unchanged, for any purpose.
-
-The Apocryphon of John is listed, as NHC II,1 *The Secret Writing According to John*, on Mattison's index of these translations, <https://www.luminescence-llc.net/nag-hammadi>, under:
-
-> The following new English translations have been committed to the public domain and may be freely copied and used, changed or unchanged, for any purpose. These translations from the Coptic are by Samuel Zinner and were edited by Mark M. Mattison with the generous support of Other Gospels.
-
-Other Gospels, which publishes the translation, says on <https://othergospels.com/about/>: "Other Gospels has commissioned Samuel Zinner and Mark Mattison to translate all of Nag Hammadi for the public domain", and "for the other translations, we hereby dedicate all versings and alterations we've made to the public domain per U.S. law." Its John page also offers a harmony by Stevan Davies, which is all rights reserved; only the Zinner translation (`zinner.json`, Codex II column) is used here.
-
 ## Other languages (`data/cuvs.json` … `data/ubg.json`)
 
 From the USFM editions at eBible.org, built by `tools/fetch_world.sh`. Footnotes and cross references are dropped; the words of the text are not changed.

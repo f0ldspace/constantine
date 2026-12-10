@@ -15,9 +15,8 @@
 // Offsets are JavaScript string indices (the build scripts convert USFM offsets).
 
 // ---- Canon -------------------------------------------------------------
-// Every book any bundled tradition reads, in the order a full Bible prints
-// them: the Protestant Old Testament, the deuterocanon, the New Testament,
-// then the pseudepigrapha. `group` drives the library's sections.
+// The 66 books of the Old and New Testaments, in the order a full Bible
+// prints them. `group` drives the library's sections.
 var CANON = [
   { id: "gen", name: "Genesis", abbr: "Gen", chapters: 50, group: "Law", aliases: ["gen", "ge", "gn"] },
   { id: "exo", name: "Exodus", abbr: "Exod", chapters: 40, group: "Law", aliases: ["ex", "exo", "exod", "exd"] },
@@ -59,25 +58,6 @@ var CANON = [
   { id: "zec", name: "Zechariah", abbr: "Zech", chapters: 14, group: "Minor prophets", aliases: ["zech", "zec", "zc"] },
   { id: "mal", name: "Malachi", abbr: "Mal", chapters: 4, group: "Minor prophets", aliases: ["mal", "ml"] },
 
-  { id: "1es", name: "1 Esdras", abbr: "1 Es", chapters: 9, group: "Deuterocanon", aliases: ["1esdras", "1es", "esdras1", "thirdesdras", "3ezra"] },
-  { id: "2es", name: "2 Esdras", abbr: "2 Es", chapters: 16, group: "Deuterocanon", aliases: ["2esdras", "2es", "esdras2", "fourthezra", "4ezra"] },
-  { id: "tob", name: "Tobit", abbr: "Tob", chapters: 14, group: "Deuterocanon", aliases: ["tobit", "tob", "tobias"] },
-  { id: "jdt", name: "Judith", abbr: "Jdt", chapters: 16, group: "Deuterocanon", aliases: ["judith", "jdt"] },
-  { id: "estg", name: "The Rest of Esther", abbr: "Rest Esth", chapters: 7, first: 10, group: "Deuterocanon", aliases: ["restofesther", "greekesther", "additionstoesther", "esthergreek", "estg"] },
-  { id: "wis", name: "Wisdom of Solomon", abbr: "Wis", chapters: 19, group: "Deuterocanon", aliases: ["wisdom", "wisdomofsolomon", "wis"] },
-  { id: "sir", name: "Sirach", abbr: "Sir", chapters: 51, group: "Deuterocanon", aliases: ["sirach", "ecclesiasticus", "ecclus", "ben-sira", "ben-sirach"] },
-  { id: "bar", name: "Baruch", abbr: "Bar", chapters: 6, group: "Deuterocanon", aliases: ["baruch", "bar"] },
-  { id: "lje", name: "Letter of Jeremiah", abbr: "Lje", chapters: 1, group: "Deuterocanon", aliases: ["letterofjeremiah", "epistleofjeremiah", "jeremiahsletter", "lje"] },
-  { id: "s3y", name: "Song of the Three", abbr: "S3Y", chapters: 1, group: "Deuterocanon", aliases: ["songofthree", "songofthethree", "songofthreechildren", "prayerofazariah", "azariah", "s3y"] },
-  { id: "sus", name: "Susanna", abbr: "Sus", chapters: 1, group: "Deuterocanon", aliases: ["susanna", "sus"] },
-  { id: "bel", name: "Bel and the Dragon", abbr: "Bel", chapters: 1, group: "Deuterocanon", aliases: ["belandthedragon", "bel", "dragon"] },
-  { id: "man", name: "Prayer of Manasseh", abbr: "Man", chapters: 1, group: "Deuterocanon", aliases: ["prayerofmanasseh", "manasseh", "man"] },
-  { id: "1ma", name: "1 Maccabees", abbr: "1 Ma", chapters: 16, group: "Deuterocanon", aliases: ["1maccabees", "1ma", "1macc", "maccabees1"] },
-  { id: "2ma", name: "2 Maccabees", abbr: "2 Ma", chapters: 15, group: "Deuterocanon", aliases: ["2maccabees", "2ma", "2macc", "maccabees2"] },
-  { id: "3ma", name: "3 Maccabees", abbr: "3 Ma", chapters: 7, group: "Deuterocanon", aliases: ["3maccabees", "3ma", "3macc", "maccabees3"] },
-  { id: "4ma", name: "4 Maccabees", abbr: "4 Ma", chapters: 18, group: "Deuterocanon", aliases: ["4maccabees", "4ma", "4macc", "maccabees4"] },
-  { id: "ps151", name: "Psalm 151", abbr: "Ps 151", chapters: 1, group: "Deuterocanon", aliases: ["psalm151", "ps151", "psa151"] },
-
   { id: "mat", name: "Matthew", abbr: "Matt", chapters: 28, group: "Gospels", aliases: ["matt", "mat", "mt"] },
   { id: "mrk", name: "Mark", abbr: "Mark", chapters: 16, group: "Gospels", aliases: ["mark", "mrk", "mk", "mr", "mar"] },
   { id: "luk", name: "Luke", abbr: "Luke", chapters: 24, group: "Gospels", aliases: ["luke", "luk", "lk", "lu"] },
@@ -104,42 +84,20 @@ var CANON = [
   { id: "2jn", name: "2 John", abbr: "2 John", chapters: 1, group: "Letters", aliases: ["2john", "2jn", "2jhn", "2j", "2jo"] },
   { id: "3jn", name: "3 John", abbr: "3 John", chapters: 1, group: "Letters", aliases: ["3john", "3jn", "3jhn", "3j", "3jo"] },
   { id: "jud", name: "Jude", abbr: "Jude", chapters: 1, group: "Letters", aliases: ["jude", "jud", "jd"] },
-  { id: "rev", name: "Revelation", abbr: "Rev", chapters: 22, group: "Apocalypse", aliases: ["rev", "re", "rv", "revelations", "apocalypse", "apoc"] },
-
-  { id: "1en", name: "1 Enoch", abbr: "1 En", chapters: 108, group: "Pseudepigrapha", aliases: ["1enoch", "1en", "enoch", "ethiopicenoch"] },
-  { id: "jub", name: "Jubilees", abbr: "Jub", chapters: 50, group: "Pseudepigrapha", aliases: ["jubilees", "jub", "littlegenesis", "leptogenesis"] },
-
-  { id: "gth", name: "Gospel of Thomas", abbr: "Thom", chapters: 1, group: "Gnostic Gospels", aliases: ["gospelofthomas", "thomas", "gth", "gthomas"] },
-  { id: "gmary", name: "Gospel of Mary", abbr: "Mary", chapters: 1, group: "Gnostic Gospels", aliases: ["gospelofmary", "mary", "gmary", "marymagdalene"] },
-  { id: "gtruth", name: "Gospel of Truth", abbr: "Truth", chapters: 1, group: "Gnostic Gospels", aliases: ["gospeloftruth", "truth", "gtruth"] },
-  { id: "apocjn", name: "Apocryphon of John", abbr: "Ap. John", chapters: 1, group: "Gnostic Gospels", aliases: ["apocryphonofjohn", "apocryphon", "secretbookofjohn", "secretwritingofjohn", "apocjn", "apjohn"] },
-  { id: "gphil", name: "Gospel of Philip", abbr: "G.Phil", chapters: 1, group: "Gnostic Gospels", aliases: ["gospelofphilip", "gphilip", "gphil", "philipp"] },
-  { id: "gjudas", name: "Gospel of Judas", abbr: "Judas", chapters: 1, group: "Gnostic Gospels", aliases: ["gospelofjudas", "gjudas", "judasiscariot"] },
-  { id: "hyparch", name: "Hypostasis of the Archons", abbr: "Hyp. Arch.", chapters: 1, group: "Gnostic Gospels", aliases: ["hypostasisofthearchons", "hypostasis", "hyparch", "realityoftherulers", "substanceofthearchons"] },
-  { id: "origin", name: "On the Origin of the World", abbr: "Origin", chapters: 1, group: "Gnostic Gospels", aliases: ["ontheoriginoftheworld", "originoftheworld", "origin"] },
-  { id: "thunder", name: "The Thunder, Perfect Mind", abbr: "Thunder", chapters: 1, group: "Gnostic Gospels", aliases: ["thunderperfectmind", "thunder", "perfectmind"] },
-  { id: "dialsav", name: "Dialogue of the Savior", abbr: "Dialogue", chapters: 1, group: "Gnostic Gospels", aliases: ["dialogueofthesavior", "dialogue", "dialsav"] },
-  { id: "gemypt", name: "Gospel of the Egyptians", abbr: "Egyptians", chapters: 1, group: "Gnostic Gospels", aliases: ["gospeloftheegyptians", "egyptians", "gemypt", "holybook", "sacredbook", "sacredbookofthegreatunseenspirit"] }
+  { id: "rev", name: "Revelation", abbr: "Rev", chapters: 22, group: "Apocalypse", aliases: ["rev", "re", "rv", "revelations", "apocalypse", "apoc"] }
 ];
 
 // Group order for a library. A translation only shows the groups it carries.
 var GROUPS = [
   { id: "ot", title: "Old Testament", match: ["Law", "History", "Wisdom", "Major prophets", "Minor prophets"] },
-  { id: "deutero", title: "Deuterocanon", match: ["Deuterocanon"] },
-  { id: "nt", title: "New Testament", match: ["Gospels", "Letters", "Apocalypse"] },
-  { id: "pseudo", title: "Pseudepigrapha", match: ["Pseudepigrapha"] },
-  { id: "gnostic", title: "Gnostic Gospels", match: ["Gnostic Gospels"] }
+  { id: "nt", title: "New Testament", match: ["Gospels", "Letters", "Apocalypse"] }
 ];
 
-// The first 66 ids, in the order schema-1 state files numbered books. Saved
+// The 66 ids in the order schema-1 state files numbered books. Saved
 // highlights and reading history are rewritten from this order.
 var LEGACY_IDS = [];
 (function() {
-  for (var i = 0; i < CANON.length; i++) {
-    if (CANON[i].group !== "Deuterocanon" && CANON[i].group !== "Pseudepigrapha" &&
-        CANON[i].group !== "Gnostic Gospels")
-      LEGACY_IDS.push(CANON[i].id);
-  }
+  for (var i = 0; i < CANON.length; i++) LEGACY_IDS.push(CANON[i].id);
 })();
 
 var TRANSLATIONS = [
@@ -164,10 +122,7 @@ var TRANSLATIONS = [
   { id: "ayt", abbrev: "AYT", name: "Alkitab Yang Terbuka", english: "Alkitab Yang Terbuka", language: "id" },
   { id: "urgv", abbrev: "UGV", name: "اردو جیو ورژن", english: "Urdu Geo Version", language: "ur", rtl: true },
   { id: "lut1912", abbrev: "LUT1912", name: "Lutherbibel 1912", english: "Luther Bible 1912", language: "de" },
-  { id: "ubg", abbrev: "UBG", name: "Uwspółcześniona Biblia Gdańska", english: "Updated Gdańsk Bible", language: "pl" },
-  { id: "kjva", abbrev: "KJVA", name: "King James Version + Apocrypha", extended: true },
-  { id: "apocrypha", abbrev: "APOC", name: "Apocrypha & Pseudepigrapha", extended: true },
-  { id: "gnostic", abbrev: "GNOS", name: "Gnostic Gospels", extended: true }
+  { id: "ubg", abbrev: "UBG", name: "Uwspółcześniona Biblia Gdańska", english: "Updated Gdańsk Bible", language: "pl" }
 ];
 
 // Languages in the order the menu offers them: English, then by number of
@@ -238,8 +193,8 @@ function foldText(text) {
     .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627");
 }
 
-// "jn 3:16", "1co13", "Rom 8", "tobit 6", "revalation 21" and "3:16" (current
-// book) all land on the same shape. Returns null when there is no book.
+// "jn 3:16", "1co13", "Rom 8", "revalation 21" and "3:16" (current book) all
+// land on the same shape. Returns null when there is no book.
 function normalizeQueryBook(token) {
   return foldText(token).replace(/[.\s]/g, "").replace(/-/g, "");
 }
@@ -318,7 +273,7 @@ function prepare(translation) {
   for (var i = 0; i < raw.length; i++) {
     var entry = raw[i];
     var id = entry[0];
-    var meta = CANON_BY_ID[id] || { id: id, name: entry[1], abbr: entry[2], group: "Deuterocanon" };
+    var meta = CANON_BY_ID[id] || { id: id, name: entry[1], abbr: entry[2], group: "" };
     var book = {
       id: id,
       index: i,
@@ -376,24 +331,10 @@ function translationFor(translationId, id) {
   return translationId;
 }
 
-// A translation file is only in memory once it has been read. This answers
-// from the small static table below, so navigation can say "open this in KJVA"
-// before KJVA has been loaded.
-var BOOKS_IN = {
-  kjva: ["1es", "2es", "tob", "jdt", "estg", "wis", "sir", "bar", "s3y", "sus", "bel", "man", "1ma", "2ma"],
-  apocrypha: ["3ma", "4ma", "lje", "ps151", "1en", "jub"],
-  gnostic: ["gth", "gmary", "gtruth", "apocjn", "gphil", "gjudas", "hyparch", "origin",
-            "thunder", "dialsav", "gemypt"]
-};
+// Every bundled translation prints the whole canon, so the canon table alone
+// answers which books a translation carries.
 function hasBookLoaded(translationId, id) {
-  var meta = CANON_BY_ID[id];
-  if (!meta) return false;
-  var core = meta.group !== "Deuterocanon" && meta.group !== "Pseudepigrapha" &&
-    meta.group !== "Gnostic Gospels";
-  if (translationId === "apocrypha") return (BOOKS_IN.apocrypha || []).indexOf(id) >= 0;
-  if (translationId === "gnostic") return (BOOKS_IN.gnostic || []).indexOf(id) >= 0;
-  if (translationId === "kjva") return core || (BOOKS_IN.kjva || []).indexOf(id) >= 0;
-  return core;
+  return !!CANON_BY_ID[id];
 }
 
 function translationMeta(id) {
@@ -467,8 +408,7 @@ function chapterLabel(translation, id, chapter) {
   // for the book.
   var english = !translation || translationLanguage(translation.id) === "en";
   if (id === "psa" && english) name = "Psalm";
-  if (id === "ps151" && english) return "Psalm 151";
-  // A book of one chapter is cited by its name alone: "Jude", "Thomas".
+  // A book of one chapter is cited by its name alone: "Jude", "Obadiah".
   if (chapterCount(translation, id) === 1 && chapter === firstChapter(translation, id)) return name;
   return name + " " + chapter;
 }
@@ -943,7 +883,7 @@ function parseReference(input, currentBook, translation) {
 
 // ---- State migration ---------------------------------------------------
 // Schema-1 files numbered books 0..65 and keyed highlights as "42:3:16".
-// Rewrite them to ids so they survive the deuterocanon being inserted.
+// Rewrite them to ids so they survive schema changes.
 function legacyId(index) { return LEGACY_IDS[index] || ""; }
 
 function migrateKey(key) {
@@ -1215,7 +1155,7 @@ function groupOf(id) {
   return null;
 }
 
-// "Old Testament · Law", "Deuterocanon", "New Testament · Letters".
+// "Old Testament · Law", "New Testament · Letters".
 function bookContext(id) {
   var meta = CANON_BY_ID[id];
   var group = groupOf(id);
@@ -1229,7 +1169,6 @@ function bookContext(id) {
 function canonReference(id, chapter, verse) {
   var meta = CANON_BY_ID[id];
   if (!meta) return "";
-  if (id === "ps151") return "Psalm 151" + (verse > 0 ? " " + verse : "");
   if (meta.chapters === 1) return meta.name + (verse > 0 ? " " + verse : "");
   var label = (id === "psa" ? "Psalm" : meta.name) + " " + chapter;
   return verse > 0 ? label + ":" + verse : label;
@@ -1251,7 +1190,7 @@ function translationCarries(translationId, id) { return hasBookLoaded(translatio
 
 // ---- Library -------------------------------------------------------------
 // The book part of what was typed: "jn 3:16" and "1co13" filter on "jn" and
-// "1co"; "psalm 151" stays whole because it names a book.
+// "1co"; "psalm 23" filters on "psalm".
 function filterToken(query, translation) {
   var text = String(query || "").toLowerCase().replace(/\./g, " ").replace(/\s+/g, " ").trim();
   if (!text) return "";

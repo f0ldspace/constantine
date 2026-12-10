@@ -23,10 +23,14 @@ function write(key, value) {
 export const SIZES = [15, 16.5, 18, 20, 22.5];
 export const state = read("bible.state", {
   version: 2, translation: "kjv", home: "", last: { book: "jhn", chapter: 3, verse: 0 },
-  highlights: {}, bookmarks: {}, notes: {}, redLetters: false, fontSize: 18, tracking: true, recent: [], searches: []
+  highlights: {}, bookmarks: {}, notes: {}, redLetters: false, fontSize: 18, tracking: true, recent: [], searches: [],
+  mark: { book: "", chapter: 0, verse: 0 }
 });
 if (!state.home) state.home = state.translation;
 for (const key of ["highlights", "bookmarks", "notes"]) if (!state[key] || typeof state[key] !== "object") state[key] = {};
+// p drops one mark, the point the reader was working through; it moves, and
+// the chapters overview shows it as a dot.
+if (!state.mark || typeof state.mark !== "object") state.mark = { book: "", chapter: 0, verse: 0 };
 for (const key of ["recent", "searches"]) if (!Array.isArray(state[key])) state[key] = [];
 export const settings = read("bible.settings", {
   theme: "system", daily: true, field: "", motion: "auto", lastSplash: "", compare: [], compareMode: "lang", shape: "portrait", paper: "vellum", art: "", artStyle: null, visits: 0, installHint: false

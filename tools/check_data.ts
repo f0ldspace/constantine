@@ -11,15 +11,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pad, rpad } from "./lib.ts";
 
-// Chapter counts of the deuterocanon and pseudepigrapha, from the editions the
-// panel ships. The 66-book counts are already asserted by the original build.
-const EXPECTED_CHAPTERS: Record<string, number> = {
-  "1es": 9, "2es": 16, "tob": 14, "jdt": 16, "estg": 7, "wis": 19,
-  "sir": 51, "bar": 6, "lje": 1, "s3y": 1, "sus": 1, "bel": 1,
-  "man": 1, "1ma": 16, "2ma": 15, "3ma": 7, "4ma": 18, "ps151": 1,
-  "1en": 108, "jub": 50,
-};
-
 function check(name: string, data: any): string[] {
   const problems: string[] = [];
   const books = data.books ?? [];
@@ -40,9 +31,6 @@ function check(name: string, data: any): string[] {
   let chapterAt = 0;
   for (const book of books) {
     const [bookId, nameB, abbr, count, first] = [...book, "", "", "", 0, 0, ""].slice(0, 6);
-    if ((EXPECTED_CHAPTERS[bookId] ?? count) !== count) {
-      problems.push(`${name}: ${bookId} has ${count} chapters, want ${EXPECTED_CHAPTERS[bookId]}`);
-    }
     if (!nameB || !abbr) {
       problems.push(`${name}: ${bookId} has no name or abbreviation`);
     }

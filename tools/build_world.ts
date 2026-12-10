@@ -14,7 +14,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, basename } from "node:path";
 import * as OpenCC from "opencc-js";
 import { dump, readTextSig, die, f2, pad, rpad, strip } from "./lib.ts";
-import { CANON } from "./build_extras.ts";
+import { CANON } from "./canon.ts";
 import { parseBook } from "./usfm.ts";
 
 // id, eBible id, abbreviation, name (in its language), language code, language
