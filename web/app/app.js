@@ -541,7 +541,7 @@ function pullDown(el, body, owner) {
     if (event.touches.length !== 1) { eligible = false; return; }
     const target = event.target;
     startX = event.touches[0].clientX; startY = event.touches[0].clientY; startTime = Date.now(); dy = 0; dragging = false;
-    eligible = !!target.closest(".grab") || (body.scrollTop <= 0 && !target.closest("input, textarea, canvas, .chips, .recents"));
+    eligible = !!target.closest(".grab") || (body.scrollTop <= 0 && !target.closest("input, textarea, canvas, .chips, .recents, [data-nopull]"));
   }, { passive: true });
   el.addEventListener("touchmove", (event) => {
     if (!eligible) return;

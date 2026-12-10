@@ -3,7 +3,28 @@
 // down once (long edge 2400 px) and stored as a JPEG with a small thumbnail and
 // its "look": where it is cropped and how the words sit on it.
 const DB = "bible-art", STORE = "art", LONG = 2400, THUMB = 224;
-export const LOOK = { fx: 0.5, fy: 0.5, zoom: 1, place: "auto", tone: "auto" };
+// The look is what the card editor (sheets.js) changes and share.js draws by.
+// Left as it is here, every part of the card is chosen automatically.
+export const LOOK = {
+  // The picture: where it is cropped, its tone, and the dove.
+  fx: 0.5, fy: 0.5, zoom: 1, bright: 0, contrast: 0, sat: 0, filter: "none", blur: 0, dove: true,
+  // The words: face, size (a multiple of the automatic one), measure (a share
+  // of the card's width), alignment, spacing, and where they sit. x and y are
+  // the centre of their box when `place` is "free".
+  face: "cormorant-italic", scale: 1, measure: 0.83, align: "auto", leading: 0, tracking: 0, place: "auto", x: 0.5, y: 0.5,
+  abbrev: true, refSize: 1, quotes: true,
+  // Their colour ("" follows `tone`), shadow and veil; -1 is automatic.
+  tone: "auto", colour: "", shadow: -1, shadowSoft: 36, veil: -1, veilShape: "glow", veilColour: "auto"
+};
+// The parts of a look that belong to each section of the editor, and the ones
+// that make a "style": remembered from the card last made, and given to the
+// next picture added.
+export const PARTS = {
+  text: ["face", "scale", "measure", "align", "leading", "tracking", "place", "x", "y", "abbrev", "refSize", "quotes"],
+  style: ["tone", "colour", "shadow", "shadowSoft", "veil", "veilShape", "veilColour"],
+  picture: ["fx", "fy", "zoom", "bright", "contrast", "sat", "filter", "blur", "dove"]
+};
+export const STYLE = ["face", "align", "leading", "tracking", "abbrev", "refSize", "quotes", "tone", "colour", "shadow", "shadowSoft", "veil", "veilShape", "veilColour", "dove"];
 
 // Where IndexedDB is refused (some private windows), pictures last the visit.
 const memory = new Map();
@@ -64,15 +85,16 @@ function scaled(image, long, quality) {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve({ blob: blob, w: canvas.width, h: canvas.height }) : reject(new Error("no image")), "image/jpeg", quality));
 }
 
-// Add a picture file. Rejects when the browser cannot read it as an image.
-export async function add(file) {
+// Add a picture file, its look begun from `style` (the reader's last choices
+// of type and colour). Rejects when the browser cannot read it as an image.
+export async function add(file, style) {
   const image = await decode(file);
   if (!sizeOf(image)[0]) throw new Error("no image");
   const full = await scaled(image, LONG, 0.9), thumb = await scaled(image, THUMB, 0.8);
   if (image.close) image.close();
   const row = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: Date.now(), name: String(file.name || "").slice(0, 120),
-    w: full.w, h: full.h, blob: full.blob, thumb: thumb.blob, look: Object.assign({}, LOOK)
+    w: full.w, h: full.h, blob: full.blob, thumb: thumb.blob, look: Object.assign({}, LOOK, style)
   };
   await put(row);
   return row;

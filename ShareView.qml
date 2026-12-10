@@ -21,11 +21,15 @@ Item {
   property string artDir: ""
   // A picture is being added.
   property bool busy: false
+  // Across the whole screen there is no window left in sight to drag a
+  // picture from, so dropping one is only offered on the card.
+  property bool fullscreen: false
 
   signal imageRequested()
   signal textRequested()
   signal saveRequested()
   signal chooseRequested()
+  signal browseRequested()
   signal pictureDropped(string path)
   signal pictureRemoved(string id)
   signal pictureFailed(string id)
@@ -223,7 +227,8 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
-            text: "A painting or a photograph of your own, behind the verse. Drop one here, or press p."
+            text: "A painting or a photograph of your own, behind the verse. Press p for your pictures, or o for any file"
+              + (share.fullscreen ? "." : "; or drop one here.")
             color: share.theme.soft
             font.family: share.theme.serif
             font.pixelSize: Style.font.body
@@ -323,7 +328,8 @@ Item {
         Caps { text: "Picture"; color: share.theme.faint; font.family: share.theme.ui }
         Text {
           textFormat: Text.PlainText
-          text: share.items.length > 1 ? "p  ← →  x" : (share.items.length ? "p  x" : "p")
+          visible: share.items.length > 0
+          text: share.items.length > 1 ? "← →  x" : "x"
           color: share.theme.faint
           opacity: 0.7
           font.family: share.theme.ui
@@ -433,6 +439,31 @@ Item {
           }
         }
       }
+
+      // Where a picture comes from: Omarchy's picker over the newest in
+      // Pictures and Downloads, or the file chooser for one anywhere.
+      Flow {
+        width: parent.width
+        spacing: Style.space(6)
+
+        Pill {
+          theme: share.theme
+          quiet: true
+          text: "Your pictures"
+          hint: "p"
+          enabled: !share.busy
+          onClicked: share.chooseRequested()
+        }
+
+        Pill {
+          theme: share.theme
+          quiet: true
+          text: "Browse files…"
+          hint: "o"
+          enabled: !share.busy
+          onClicked: share.browseRequested()
+        }
+      }
     }
 
     Choice {
@@ -500,6 +531,7 @@ Item {
   DropArea {
     id: drop
     anchors.fill: parent
+    enabled: !share.fullscreen
     onEntered: function(drag) { drag.accepted = drag.hasUrls; }
     onDropped: function(dropped) {
       if (!dropped.hasUrls) return;

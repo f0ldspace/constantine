@@ -37,7 +37,8 @@ Item {
     ] },
     { title: "The card", column: 0, rows: [
       ["↵  s  t", "Copy the image · save it · the text"],
-      ["a  p  z", "Artwork · a picture · the shape"],
+      ["a  z", "Artwork · the shape"],
+      ["p  o", "A picture of yours · any file"],
       ["w  k  + −", "Words · ink · nearer or back"]
     ] },
     { title: "The page", column: 1, rows: [

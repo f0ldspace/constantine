@@ -29,7 +29,7 @@ if (!state.home) state.home = state.translation;
 for (const key of ["highlights", "bookmarks", "notes"]) if (!state[key] || typeof state[key] !== "object") state[key] = {};
 for (const key of ["recent", "searches"]) if (!Array.isArray(state[key])) state[key] = [];
 export const settings = read("bible.settings", {
-  theme: "system", daily: true, field: "", motion: "auto", lastSplash: "", compare: [], compareMode: "lang", shape: "portrait", paper: "vellum", art: "", visits: 0, installHint: false
+  theme: "system", daily: true, field: "", motion: "auto", lastSplash: "", compare: [], compareMode: "lang", shape: "portrait", paper: "vellum", art: "", artStyle: null, visits: 0, installHint: false
 });
 export const activity = read("bible.activity", { version: 2, days: {}, seen: [], books: [] });
 export const daily = read("bible.daily", { date: "", book: "", chapter: 0, verse: 0, roll: 0 });
@@ -137,7 +137,15 @@ const PATHS = {
   image: '<rect x="4.5" y="5.5" width="15" height="13" rx="2"/><path d="M4.5 15.5l4-4 3.5 3.5 2.5-2.5 5 5"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
   keys: '<rect x="3.5" y="6.5" width="17" height="11" rx="2"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M7 13.9h.01M17 13.9h.01M10 13.9h4"/>',
-  back: '<path d="M5 5.5v5h5"/><path d="M5.6 10.5A7 7 0 1 1 5 13.5"/>'
+  back: '<path d="M5 5.5v5h5"/><path d="M5.6 10.5A7 7 0 1 1 5 13.5"/>',
+  // The card editor's (sheets.js).
+  undo: '<path d="M8.5 5.5l-4 4 4 4"/><path d="M4.5 9.5h9a5 5 0 0 1 0 10H9"/>',
+  redo: '<path d="M15.5 5.5l4 4-4 4"/><path d="M19.5 9.5h-9a5 5 0 0 0 0 10H15"/>',
+  minus: '<path d="M6.5 12h11"/>', plus: '<path d="M6.5 12h11M12 6.5v11"/>',
+  left4: '<path d="M4.5 6.5h15M4.5 10.2h9M4.5 13.8h15M4.5 17.5h9"/>',
+  center4: '<path d="M4.5 6.5h15M7.5 10.2h9M4.5 13.8h15M7.5 17.5h9"/>',
+  right4: '<path d="M4.5 6.5h15M10.5 10.2h9M4.5 13.8h15M10.5 17.5h9"/>',
+  justify4: '<path d="M4.5 6.5h15M4.5 10.2h15M4.5 13.8h15M4.5 17.5h9"/>'
 };
 export function icon(name, size = 22, stroke = 1.6) {
   return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + stroke +

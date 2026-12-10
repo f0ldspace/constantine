@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Split the website's Literata and Cormorant Garamond into unicode-range subsets.
+"""Split the website's Literata, Cormorant Garamond and Pinyon Script into unicode-range subsets.
 
-    python3 tools/subset_fonts.py [literata|cormorant|plugin]   (needs the Python packages fonttools and brotli)
+    python3 tools/subset_fonts.py [literata|cormorant|pinyon|plugin]   (needs the Python packages fonttools and brotli)
 
 The plugin's fonts/Literata*.ttf are whole fonts, about 400 KB each as woff2.
 A browser reading English needs a fifth of that, so the site serves four
@@ -16,6 +16,14 @@ Cormorant Garamond sets the verse on an artwork share card (app/share.js): the
 italic for the words, the upright for the reference. It is not in the plugin,
 so its two variable fonts are fetched once from google/fonts into
 .sources/fonts/ (git-ignored). Its licence is web/fonts/OFL-CormorantGaramond.txt.
+
+Pinyon Script is one more face the card editor offers for the verse, a formal
+round hand. It is fetched the same way, sliced the same way, and registered by
+app/share.js only when a reader chooses it. Beside its slices it gets
+pinyon-sample.woff2, a kilobyte or two holding only the letters "Ag", which is
+all the editor's typeface picker shows of a face that has not been chosen. Its
+licence is web/fonts/OFL-PinyonScript.txt. (It was chosen over faces that
+reserve their name, which a subset may not keep.)
 
 It writes web/fonts/<stem>-<slice>.woff2 and prints the @font-face rules that
 web/style.css carries. Run it again only when a font changes; name a family to
@@ -69,11 +77,15 @@ def ranges(codes):
 
 
 # A fixed commit of google/fonts, and the SHA-256 each file must have.
-GOOGLE = "https://raw.githubusercontent.com/google/fonts/28bc5f04830e4c1355ed94d407e545c36f412a9e/ofl/cormorantgaramond/"
+GOOGLE = "https://raw.githubusercontent.com/google/fonts/28bc5f04830e4c1355ed94d407e545c36f412a9e/ofl/"
+FOLDER = {"cormorant": "cormorantgaramond", "pinyon": "pinyonscript"}
 SHA256 = {
     "CormorantGaramond-Italic[wght].ttf": "0f48ea6abb2084537854f7174c470991a463b13036309e3b50a81511611c530d",
     "CormorantGaramond[wght].ttf": "b20b7d9626dd956b2c5e558692ad328b1f19e3275e2782db4fa07670d83f35e0",
+    "PinyonScript-Regular.ttf": "4aab130a6ed27f8b8117738c84a5602edf9300cdcc0651a9a65bf96f451ac29a",
 }
+# The faces whose picker sample is cut as its own tiny file.
+SAMPLE = {"pinyon": "Ag"}
 # key: family, weight range, (source file, style, stem) per style, and whether
 # to keep the `more` slice. Cormorant sets only the Latin and Cyrillic
 # translations, so its rest (Vietnamese, symbols) is not served.
@@ -81,6 +93,7 @@ FAMILIES = {
     "literata": ("Literata", "200 900", [("Literata.ttf", "normal", "literata"), ("Literata-Italic.ttf", "italic", "literata-italic")], True),
     "cormorant": ("Cormorant Garamond", "300 700", [("CormorantGaramond[wght].ttf", "normal", "cormorant"),
                                                     ("CormorantGaramond-Italic[wght].ttf", "italic", "cormorant-italic")], False),
+    "pinyon": ("Pinyon Script", "400", [("PinyonScript-Regular.ttf", "normal", "pinyon")], False),
 }
 
 
@@ -90,7 +103,7 @@ def source_path(key, source):
     path = os.path.join(ROOT, ".sources", "fonts", source)
     if not os.path.exists(path):
         os.makedirs(os.path.dirname(path), exist_ok=True)
-        urllib.request.urlretrieve(GOOGLE + urllib.parse.quote(source), path)
+        urllib.request.urlretrieve(GOOGLE + FOLDER[key] + "/" + urllib.parse.quote(source), path)
     with open(path, "rb") as handle:
         digest = hashlib.sha256(handle.read()).hexdigest()
     if digest != SHA256[source]:
@@ -156,8 +169,13 @@ def main():
         rest = have - taken
         if FAMILIES[key][3]:
             slices.append(("more", ranges(rest), rest))
+        if key in SAMPLE:
+            slices.append(("sample", "", {ord(letter) for letter in SAMPLE[key]}))
         # Later rules win where ranges overlap, so the common slice goes last.
         for name, text, codes in reversed(slices):
+            # A slice the font has next to nothing of is not worth a request.
+            if len(codes) < 20 and name != "sample":
+                continue
             options = subset.Options()
             options.flavor = "woff2"
             options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
@@ -169,6 +187,8 @@ def main():
             out = os.path.join(ROOT, "web", "fonts", f"{stem}-{name}.woff2")
             subset.save_font(font, out, options)
             print(f"# {os.path.basename(out)}: {len(codes)} characters, {os.path.getsize(out) // 1024} KB")
+            if name == "sample":
+                continue
             rules.append(f'@font-face {{ font-family: "{family}"; font-style: {style}; font-weight: {weights}; font-display: swap; '
                          f'src: url(fonts/{stem}-{name}.woff2) format("woff2");\n  unicode-range: {text}; }}')
     print("\n".join(rules))

@@ -824,8 +824,19 @@ Panel {
   // `art`. The original is never touched, and nothing leaves this machine.
   property var artQueue: []
   property var artAdding: null
-  // The desktop's file chooser. A preview or a test can name another command.
+  // Two ways to a picture. `p` asks Omarchy's own image picker, which draws
+  // over this panel and offers the pictures the reader most likely means: the
+  // newest in Pictures (and the folders in it) and Downloads. `o` asks the
+  // desktop's file chooser, for a file anywhere. A preview or a test can name
+  // other commands for either.
+  property var pickerCommand: ["bash", "-c", artPicker.script, "bible-pictures", root.shareDir + "/pictures"]
   property var chooserCommand: ["omarchy-file-select", "--title", "Choose a picture", "--extensions", "png jpg jpeg webp"]
+  // The file chooser is a window like any other, and this panel is drawn over
+  // every window. So while the chooser is up the panel steps away, still open
+  // (the place, the verse, the share view and the card are all as they were),
+  // and comes back when the chooser goes, whatever came of it.
+  property bool away: false
+  readonly property bool choosing: artPicker.running || artChooser.running
 
   function setArt(changes) {
     root.art = Object.assign({}, root.art, changes);
@@ -833,9 +844,21 @@ Panel {
   }
 
   function choosePicture() {
-    if (artChooser.running) return;
+    if (root.choosing) return;
+    artPicker.command = root.pickerCommand;
+    artPicker.running = true;
+  }
+
+  function browsePictures() {
+    if (root.choosing) return;
+    root.away = true;
     artChooser.command = root.chooserCommand;
     artChooser.running = true;
+  }
+
+  function addPictures(text) {
+    var lines = String(text || "").split("\n");
+    for (var i = 0; i < lines.length; i++) if (lines[i].trim() !== "") root.addPicture(lines[i]);
   }
 
   function addPicture(path) {
@@ -1063,7 +1086,10 @@ Panel {
     else if (root.mode === "library") libraryView.move(dx, dy);
     else if (root.mode === "search") searchView.move(dy);
     else if (root.mode === "stats") activityView.scroll(dy);
+    // The key catcher reads `k` as a step up before it is ever text, so the
+    // ink is changed from here.
     else if (root.mode === "share" && dx) shareView.stepPicture(dx);
+    else if (root.mode === "share" && dy < 0) shareView.cycleTone();
   }
 
   function handleReturn() {
@@ -1116,6 +1142,7 @@ Panel {
       else if (key === "s") root.saveShareImage();
       else if (key === "a") shareView.toggleCard();
       else if (key === "p") root.choosePicture();
+      else if (key === "o") root.browsePictures();
       else if (key === "z") shareView.cycleShape();
       else if (key === "w") shareView.cyclePlace();
       else if (key === "k") shareView.cycleTone();
@@ -1189,6 +1216,11 @@ Panel {
       root.checkDaily();
       root.focusKeys();
     } else {
+      // Closed while a chooser was up: it is let go, and the panel is not
+      // left waiting on it.
+      artPicker.running = false;
+      artChooser.running = false;
+      root.away = false;
       root.editingNote = false;
       root.menuOpen = false;
       root.typeOpen = false;
@@ -1265,16 +1297,44 @@ Panel {
     }
   }
 
-  // Exit 1 is a chooser closed with nothing picked; 2 is one that never ran.
+  // Omarchy's image picker over the reader's newest pictures. The picker
+  // takes folders and shows everything in them, films too, and it can only be
+  // handed so many; so the newest two hundred pictures the card can use are
+  // linked into a folder of their own first, and the pick is followed back to
+  // the file itself. $1 is that folder. It prints the picture chosen, or
+  // nothing when the picker was dismissed; any other exit is a picker that
+  // could not be shown (none on this desktop, or no pictures to offer), and
+  // the file chooser is asked instead.
+  Process {
+    id: artPicker
+    readonly property string script:
+      'command -v omarchy-menu-images >/dev/null 2>&1 || exit 4; ' +
+      'stage="$1"; pictures=$(xdg-user-dir PICTURES 2>/dev/null); downloads=$(xdg-user-dir DOWNLOAD 2>/dev/null); ' +
+      '[ -d "$pictures" ] && [ "$pictures" != "$HOME" ] || pictures="$HOME/Pictures"; ' +
+      '[ -d "$downloads" ] && [ "$downloads" != "$HOME" ] || downloads="$HOME/Downloads"; ' +
+      'umask 077; mkdir -p -- "$stage" || exit 4; find "$stage" -mindepth 1 -maxdepth 1 -type l -delete; ' +
+      'declare -A seen; files=(); size=0; ' +
+      'while IFS= read -r -d "" entry; do ' +
+      '  file=${entry#*/}; name=${file##*/}; ' +
+      '  [[ -z ${seen["$name"]:-} ]] || continue; ' +
+      '  size=$(( size + 2 * (${#stage} + ${#name}) + 4 )); (( size > 80000 || ${#files[@]} >= 200 )) && break; ' +
+      '  seen["$name"]=1; files+=("$file"); ' +
+      'done < <({ [ -d "$pictures" ] && find -L "$pictures" -maxdepth 2 -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \\) -printf "%T@/%p\\0" 2>/dev/null; ' +
+      '  [ -d "$downloads" ] && find -L "$downloads" -maxdepth 1 -type f \\( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.webp" \\) -printf "%T@/%p\\0" 2>/dev/null; } | sort -z -t / -k 1,1 -r -n); ' +
+      'count=${#files[@]}; (( count > 0 )) || exit 3; ln -s -t "$stage" -- "${files[@]}" || exit 4; newest="$stage/${files[0]##*/}"; ' +
+      'picked=$(omarchy-menu-images --filterable --show-labels --lazy-thumbnails --selected "$newest" "$stage") || exit 4; ' +
+      '[[ -n $picked ]] || exit 0; readlink -f -- "$picked"'
+    stdout: StdioCollector { onStreamFinished: root.addPictures(text) }
+    onExited: function(code) { if (code !== 0 && root.opened && root.mode === "share") Qt.callLater(root.browsePictures) }
+  }
+
+  // The desktop's file chooser. Exit 1 is one closed with nothing picked; 2 is
+  // one that never ran.
   Process {
     id: artChooser
-    stdout: StdioCollector {
-      onStreamFinished: {
-        var lines = String(text || "").split("\n");
-        for (var i = 0; i < lines.length; i++) if (lines[i].trim() !== "") root.addPicture(lines[i]);
-      }
-    }
-    onExited: function(code) { if (code !== 0 && code !== 1) root.say("The file chooser could not be opened") }
+    stdout: StdioCollector { onStreamFinished: root.addPictures(text) }
+    onExited: function(code) { if (code !== 0 && code !== 1 && root.opened) root.say("The file chooser could not be opened") }
+    onRunningChanged: if (!running) root.away = false
   }
 
   // One picture into artDir: private (0700, files 0600), scaled down (2400 px
@@ -1416,7 +1476,10 @@ Panel {
     anchorItem: button
     owner: root
     bar: root.bar
-    open: root.opened
+    open: root.opened && !root.away
+    // Omarchy's picker draws over the panel and takes the keyboard; yielding
+    // hands it back to the panel when the picker goes.
+    yielding: artPicker.running
     focusTarget: catcher
     centerOnBar: true
     padding: 0
@@ -1830,11 +1893,13 @@ Panel {
               shared: root.shared
               art: root.art
               artDir: root.artDir
-              busy: root.artAdding !== null || root.artQueue.length > 0 || artChooser.running
+              busy: root.artAdding !== null || root.artQueue.length > 0 || root.choosing
+              fullscreen: root.fullscreen
               onImageRequested: root.copyShareImage()
               onTextRequested: root.copyShareText()
               onSaveRequested: root.saveShareImage()
               onChooseRequested: root.choosePicture()
+              onBrowseRequested: root.browsePictures()
               onPictureDropped: function(path) { root.addPicture(path) }
               onPictureRemoved: function(id) { root.removePicture(id) }
               onPictureFailed: function(id) { root.removePicture(id); root.say("That picture could not be read") }
@@ -2085,7 +2150,7 @@ Panel {
                   if (root.mode === "library") return "type to filter  ·  a reference and ↵ goes straight there";
                   if (root.mode === "search") return "Tab this book or all  ·  ↵ open  ·  Esc back";
                   if (root.mode === "stats") return "j k scroll  ·  Esc back";
-                  if (root.mode === "share") return "↵ copy the image  ·  s save  ·  a artwork  ·  p picture  ·  t text  ·  Esc back";
+                  if (root.mode === "share") return "↵ copy the image  ·  s save  ·  a artwork  ·  p picture  ·  o any file  ·  t text  ·  Esc back";
                   if (root.mode === "keys") return "Esc back";
                   return root.backLabel !== "" ? "Space next page  ·  ? keys"
                     : "Space next page  ·  j k verse  ·  c library  ·  / search  ·  ? keys";

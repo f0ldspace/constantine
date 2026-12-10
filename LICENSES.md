@@ -135,3 +135,9 @@ Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormoran
 Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-CormorantGaramond.txt`.
 
 `fonts/CormorantGaramond-MediumItalic.ttf` and `fonts/CormorantGaramond-Medium.ttf` set the artwork share card. They are modified versions: the weight-500 instance of each variable font, cut down to Latin, Latin Extended and Cyrillic and named "Cormorant Garamond Medium", made by `tools/subset_fonts.py plugin`. The website's `web/fonts/cormorant-*.woff2` are slices of the same two fonts.
+
+## Pinyon Script
+
+Copyright 2024 The Pinyon Project Authors (github.com/SorkinType/Pinyon). Licensed under the SIL Open Font License, Version 1.1. See `web/fonts/OFL-PinyonScript.txt`.
+
+`web/fonts/pinyon-*.woff2` are slices of the font (Latin, Latin Extended, and a two-letter sample for the typeface picker), made by `tools/subset_fonts.py pinyon`. The website loads them only when the face is chosen for an artwork card.
