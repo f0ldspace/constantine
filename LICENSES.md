@@ -103,7 +103,7 @@ The Apocryphon of John is listed, as NHC II,1 *The Secret Writing According to J
 
 Other Gospels, which publishes the translation, says on <https://othergospels.com/about/>: "Other Gospels has commissioned Samuel Zinner and Mark Mattison to translate all of Nag Hammadi for the public domain", and "for the other translations, we hereby dedicate all versings and alterations we've made to the public domain per U.S. law." Its John page also offers a harmony by Stevan Davies, which is all rights reserved; only the Zinner translation (`zinner.json`, Codex II column) is used here.
 
-## Other languages (`data/cuvs.json` … `data/lut1912.json`)
+## Other languages (`data/cuvs.json` … `data/ubg.json`)
 
 From the USFM editions at eBible.org, built by `tools/fetch_world.sh`. Footnotes and cross references are dropped; the words of the text are not changed.
 
@@ -120,6 +120,7 @@ From the USFM editions at eBible.org, built by `tools/fetch_world.sh`. Footnotes
 | Indonesian | Alkitab Yang Terbuka © 2011–2024 YLSA-AYT | `indayt` | CC BY-NC-SA (non-commercial) |
 | Urdu | Urdu Geo Version © 2019 | `urdgvu` | CC BY-NC-ND 4.0 (unaltered, not for sale) |
 | German | Lutherbibel 1912 | `deu1912` | Public domain |
+| Polish | Uwspółcześniona Biblia Gdańska © 2018 Fundacja Wrota Nadziei | `polubg` | CC BY-ND 4.0 (unaltered) |
 
 The Indonesian and Urdu editions may not be sold; the Urdu one may not be altered. This plugin is free and prints their words as published, which those licences allow. Check them before any commercial use.
 
@@ -127,3 +128,10 @@ The Indonesian and Urdu editions may not be sold; the Urdu one may not be altere
 
 Copyright 2022 The Literata Project Authors (https://github.com/googlefonts/literata).
 Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL.txt`.
+
+## Cormorant Garamond
+
+Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant).
+Licensed under the SIL Open Font License, Version 1.1. See `fonts/OFL-CormorantGaramond.txt`.
+
+`fonts/CormorantGaramond-MediumItalic.ttf` and `fonts/CormorantGaramond-Medium.ttf` set the artwork share card. They are modified versions: the weight-500 instance of each variable font, cut down to Latin, Latin Extended and Cyrillic and named "Cormorant Garamond Medium", made by `tools/subset_fonts.py plugin`. The website's `web/fonts/cormorant-*.woff2` are slices of the same two fonts.

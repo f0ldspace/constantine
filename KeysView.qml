@@ -10,7 +10,7 @@ Item {
   required property Theme theme
 
   readonly property var groups: [
-    { title: "Pages", rows: [
+    { title: "Pages", column: 0, rows: [
       ["Space → l PgDn", "Next page, next chapter"],
       ["⇧Space ← h PgUp", "Previous page"],
       ["Home  End", "First and last page"],
@@ -18,7 +18,7 @@ Item {
       ["{  }", "Previous, next book"],
       ["f", "Full screen and back"]
     ] },
-    { title: "Finding", rows: [
+    { title: "Finding", column: 1, rows: [
       ["c", "Library of books"],
       ["g", "Go to a reference"],
       ["/", "Search"],
@@ -27,7 +27,7 @@ Item {
       ["t  T", "Next translation · list"],
       ["L", "Language"]
     ] },
-    { title: "A verse", rows: [
+    { title: "A verse", column: 0, rows: [
       ["j k ↓ ↑", "Next, previous verse"],
       ["1–6  0", "Highlight · clear it"],
       ["b", "Bookmark"],
@@ -35,7 +35,12 @@ Item {
       ["y  ↵", "Copy with its reference"],
       ["i", "Share as a card"]
     ] },
-    { title: "The page", rows: [
+    { title: "The card", column: 0, rows: [
+      ["↵  s  t", "Copy the image · save it · the text"],
+      ["a  p  z", "Artwork · a picture · the shape"],
+      ["w  k  + −", "Words · ink · nearer or back"]
+    ] },
+    { title: "The page", column: 1, rows: [
       ["+  −", "Larger, smaller text"],
       ["Ctrl + − 0", "The same · 0 back to 18 px"],
       ["Ctrl wheel", "Size the text; a pinch too"],
@@ -64,10 +69,10 @@ Item {
 
         required property int index
         width: keys.column
-        spacing: Style.space(18)
+        spacing: Style.space(14)
 
         Repeater {
-          model: keys.groups.slice(side.index * 2, side.index * 2 + 2)
+          model: keys.groups.filter(function(group) { return group.column === side.index; })
 
           Column {
             id: group
@@ -92,7 +97,7 @@ Item {
 
                 required property var modelData
                 width: group.width
-                height: Style.space(23)
+                height: Style.space(22)
 
                 Text {
                   width: Style.space(132)

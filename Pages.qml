@@ -554,7 +554,10 @@ Item {
   // Each keeps its own count of what a touchpad has scrolled so far.
   property real wheelRemainder: 0
   property real zoomRemainder: 0
+  // Off while a menu lies over the pages: the wheel is the menu's then.
+  property bool wheelEnabled: true
   WheelHandler {
+    enabled: pages.wheelEnabled
     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
     onWheel: function(event) {
       var zooming = (event.modifiers & Qt.ControlModifier) !== 0;
@@ -571,6 +574,7 @@ Item {
   // close, counted from where the last step was taken.
   PinchHandler {
     id: pinch
+    enabled: pages.wheelEnabled
     target: null
     acceptedDevices: PointerDevice.TouchPad | PointerDevice.TouchScreen
     property real taken: 1

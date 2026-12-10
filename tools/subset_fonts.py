@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Split the website's Literata and Cormorant Garamond into unicode-range subsets.
 
-    python3 tools/subset_fonts.py [literata|cormorant]   (needs the Python packages fonttools and brotli)
+    python3 tools/subset_fonts.py [literata|cormorant|plugin]   (needs the Python packages fonttools and brotli)
 
 The plugin's fonts/Literata*.ttf are whole fonts, about 400 KB each as woff2.
 A browser reading English needs a fifth of that, so the site serves four
@@ -20,6 +20,13 @@ so its two variable fonts are fetched once from google/fonts into
 It writes web/fonts/<stem>-<slice>.woff2 and prints the @font-face rules that
 web/style.css carries. Run it again only when a font changes; name a family to
 do only that one.
+
+`plugin` writes the two Cormorant faces the plugin's own artwork card is set
+in (ArtCard.qml): fonts/CormorantGaramond-MediumItalic.ttf and
+fonts/CormorantGaramond-Medium.ttf. Qt reads a plain TrueType file more surely
+than a variable one, so each is the weight-500 instance of its variable font,
+cut down to the three slices above and named "Cormorant Garamond Medium". It
+is not among the families done by default.
 """
 import hashlib
 import os
@@ -29,6 +36,7 @@ import urllib.request
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
@@ -91,9 +99,51 @@ def source_path(key, source):
     return path
 
 
+# The plugin's own faces: source, file written, style name, italic.
+PLUGIN_FAMILY = "Cormorant Garamond Medium"
+PLUGIN_FACES = [
+    ("CormorantGaramond-Italic[wght].ttf", "CormorantGaramond-MediumItalic.ttf", "Italic", True),
+    ("CormorantGaramond[wght].ttf", "CormorantGaramond-Medium.ttf", "Regular", False),
+]
+
+
+def plugin_fonts():
+    codes = set()
+    for _, text in SLICES:
+        codes |= points(text)
+    for source, out, style, italic in PLUGIN_FACES:
+        font = instancer.instantiateVariableFont(TTFont(source_path("cormorant", source)), {"wght": 500})
+        options = subset.Options()
+        options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+        options.notdef_outline = True
+        subsetter = subset.Subsetter(options)
+        subsetter.populate(unicodes=sorted(codes & set(font.getBestCmap())))
+        subsetter.subset(font)
+        # One plain family of two styles, with nothing left that names the
+        # variable font it came from.
+        full = PLUGIN_FAMILY + ("" if style == "Regular" else " " + style)
+        names = {1: PLUGIN_FAMILY, 2: style, 3: full + ";omarchy-bible", 4: full, 6: full.replace(" ", "")}
+        for record in font["name"].names:
+            if record.nameID in names:
+                record.string = names[record.nameID]
+        font["OS/2"].usWeightClass = 500
+        font["OS/2"].fsSelection = (font["OS/2"].fsSelection & ~(1 | 32 | 64)) | (1 if italic else 64)
+        font["head"].macStyle = 2 if italic else 0
+        if "STAT" in font:
+            del font["STAT"]
+        path = os.path.join(ROOT, "fonts", out)
+        font.save(path)
+        print(f"# fonts/{out}: {len(font.getBestCmap())} characters, {os.path.getsize(path) // 1024} KB")
+
+
 def main():
     rules = []
     wanted = sys.argv[1:] or list(FAMILIES)
+    if "plugin" in wanted:
+        plugin_fonts()
+        wanted = [key for key in wanted if key != "plugin"]
+        if not wanted:
+            return
     for key, source, style, stem in ((key, *face) for key in wanted for face in FAMILIES[key][2]):
         family, weights = FAMILIES[key][:2]
         path = source_path(key, source)

@@ -7,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
+import "ArtCard.js" as Art
 
 // A Bible reader in the Omarchy bar. The bar widget is the book mark; the
 // panel is the book. This file owns where the reader is and everything that
@@ -48,8 +49,16 @@ Panel {
   // Verse cards are written here before they go to the clipboard.
   readonly property string shareDir: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/omarchy-bible"
 
+  // The reader's own pictures for the artwork card, scaled down and kept
+  // beside the notes, as private as they are.
+  readonly property string artDir: stateDir + "/art"
+
   // ---- Where the reader is, and what is remembered ----------------------
   property var store: defaultState()
+  // The share card: which one, its shape, and the reader's pictures with how
+  // each is placed. Kept apart from `store` so that dragging a picture does
+  // not stir the page, and saved with it in bible.json.
+  property var art: defaultArt()
   property bool stateLoaded: false
   // Nothing is written until the reader has been opened once: a bar that only
   // shows the mark leaves the files exactly as it found them. Files from
@@ -92,6 +101,7 @@ Panel {
   property var flow: null
   // The pages themselves, for a preview or a test to ask where they are.
   readonly property alias pageView: pages
+  readonly property alias shareCard: shareView
   property var searchIndex: null
   property string searchIndexId: ""
 
@@ -110,6 +120,27 @@ Panel {
       fullscreen: false,
       recent: []
     };
+  }
+
+  function defaultArt() {
+    return { card: "dark", shape: "portrait", current: "", items: [] };
+  }
+
+  // The saved share card, with anything that is not a picture of ours left out.
+  function readArt(saved) {
+    var next = defaultArt();
+    if (!saved || typeof saved !== "object") return next;
+    next.card = saved.card === "art" ? "art" : "dark";
+    next.shape = Art.SHAPES[saved.shape] ? saved.shape : "portrait";
+    var items = Array.isArray(saved.items) ? saved.items : [], name = /^[a-z0-9]+(\.thumb)?\.(jpg|jpeg|png|webp)$/;
+    for (var i = 0; i < items.length && next.items.length < 60; i++) {
+      var item = items[i];
+      if (!item || !/^[a-z0-9]+$/.test(String(item.id)) || !name.test(String(item.file))) continue;
+      next.items.push({ id: String(item.id), file: String(item.file), thumb: name.test(String(item.thumb)) ? String(item.thumb) : "",
+        name: String(item.name || "").slice(0, 120), look: Art.look(item.look) });
+    }
+    next.current = String(saved.current || "");
+    return next;
   }
 
   function defaultActivity() {
@@ -213,6 +244,7 @@ Panel {
     if (!Model.translationCarries(next.translation, next.last.book))
       next.translation = Model.translationFor(next.translation, next.last.book);
     root.store = next;
+    root.art = readArt(saved ? saved.art : null);
     root.translationId = next.translation;
     root.book = next.last.book;
     root.chapter = next.last.chapter;
@@ -245,7 +277,8 @@ Panel {
       followTheme: root.store.followTheme === true,
       tracking: root.store.tracking !== false,
       fullscreen: root.store.fullscreen === true,
-      recent: root.store.recent || []
+      recent: root.store.recent || [],
+      art: root.art
     };
     stateFile.setText(JSON.stringify(saved, null, 2) + "\n");
   }
@@ -745,6 +778,7 @@ Panel {
       if (first > 0) root.selectVerse(first);
     }
     if (!root.selectedVerse) return;
+    if (root.picturesDir === "" && !picturesProbe.running) picturesProbe.running = true;
     root.setMode("share");
   }
 
@@ -758,17 +792,100 @@ Panel {
 
   function copyShareImage() {
     var shared = root.shared;
-    if (!shared.body) return;
+    if (!shared.body || !shareView.takeable) return;
     var slug = shared.reference.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     var path = root.shareDir + "/" + (slug === "" ? "verse" : slug) + ".png";
-    shareView.grab(function(result) {
-      if (!result || !result.saveToFile(path)) {
+    shareView.saveTo(path, function(saved) {
+      if (!saved) {
         root.say("Could not draw the card");
         return;
       }
       imageCopy.command = ["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", path];
       imageCopy.running = true;
     });
+  }
+
+  // The card as a PNG in the reader's Pictures folder, named for the verse
+  // and the minute, so one never lands on another.
+  property string picturesDir: ""
+  function saveShareImage() {
+    if (!root.shared.body || !shareView.takeable || picturesMake.running) return;
+    var dir = root.picturesDir !== "" ? root.picturesDir : Quickshell.env("HOME") + "/Pictures";
+    var name = "bible-" + root.book + "-" + root.chapter + "-" + root.selectedVerse + "-" + root.translationId.replace(/[^a-z0-9]+/g, "")
+      + "-" + Qt.formatDateTime(new Date(), "yyyyMMdd-HHmmss") + ".png";
+    picturesMake.target = dir + "/" + name;
+    picturesMake.command = ["mkdir", "-p", "--", dir];
+    picturesMake.running = true;
+  }
+
+  // ---- The reader's pictures ---------------------------------------------
+  // A picture chosen for the artwork card is copied into artDir, scaled to
+  // 2400 px on its long edge with a smaller copy beside it, and listed in
+  // `art`. The original is never touched, and nothing leaves this machine.
+  property var artQueue: []
+  property var artAdding: null
+  // The desktop's file chooser. A preview or a test can name another command.
+  property var chooserCommand: ["omarchy-file-select", "--title", "Choose a picture", "--extensions", "png jpg jpeg webp"]
+
+  function setArt(changes) {
+    root.art = Object.assign({}, root.art, changes);
+    root.saveSoon();
+  }
+
+  function choosePicture() {
+    if (artChooser.running) return;
+    artChooser.command = root.chooserCommand;
+    artChooser.running = true;
+  }
+
+  function addPicture(path) {
+    path = String(path || "").trim();
+    var type = /\.(png|jpe?g|webp)$/i.exec(path);
+    if (path.charAt(0) !== "/" || !type) { root.say("That is not a picture the card can use"); return; }
+    root.artQueue = root.artQueue.concat([{ path: path, type: type[1].toLowerCase() }]);
+    root.nextPicture();
+  }
+
+  function nextPicture() {
+    if (root.artAdding || !root.artQueue.length || !root.storageReady) return;
+    var next = root.artQueue[0];
+    root.artQueue = root.artQueue.slice(1);
+    var id = Date.now().toString(36) + Math.floor(Math.random() * 1679616).toString(36);
+    root.artAdding = { id: id, type: next.type, name: next.path.replace(/^.*\//, "").slice(0, 120) };
+    artImport.command = ["sh", "-c", artImport.script, "sh", next.path, root.artDir, id, next.type];
+    artImport.running = true;
+  }
+
+  function pictureAdded(code) {
+    var adding = root.artAdding;
+    root.artAdding = null;
+    if (adding && (code === 0 || code === 10)) {
+      var item = { id: adding.id, file: adding.id + "." + (code === 0 ? "jpg" : adding.type), thumb: code === 0 ? adding.id + ".thumb.jpg" : "",
+        name: adding.name, look: Art.look(null) };
+      root.setArt({ card: "art", current: item.id, items: [item].concat(root.art.items) });
+    } else {
+      root.say("That picture could not be read");
+    }
+    root.nextPicture();
+  }
+
+  function removePicture(id) {
+    var kept = [], gone = null;
+    for (var i = 0; i < root.art.items.length; i++) {
+      if (root.art.items[i].id === id) gone = root.art.items[i];
+      else kept.push(root.art.items[i]);
+    }
+    if (!gone) return;
+    root.setArt({ items: kept, current: root.art.current === id ? (kept.length ? kept[0].id : "") : root.art.current });
+    var files = [root.artDir + "/" + gone.file];
+    if (gone.thumb) files.push(root.artDir + "/" + gone.thumb);
+    artRemove.command = ["rm", "-f", "--"].concat(files);
+    artRemove.running = true;
+  }
+
+  function setPictureLook(id, look) {
+    var items = root.art.items.map(function(item) { return item.id === id ? Object.assign({}, item, { look: Art.look(look) }) : item; });
+    root.setArt({ items: items });
   }
 
   // ---- Verse of the day ------------------------------------------------
@@ -946,6 +1063,7 @@ Panel {
     else if (root.mode === "library") libraryView.move(dx, dy);
     else if (root.mode === "search") searchView.move(dy);
     else if (root.mode === "stats") activityView.scroll(dy);
+    else if (root.mode === "share" && dx) shareView.stepPicture(dx);
   }
 
   function handleReturn() {
@@ -995,6 +1113,15 @@ Panel {
     }
     if (root.mode === "share") {
       if (key === "t") root.copyShareText();
+      else if (key === "s") root.saveShareImage();
+      else if (key === "a") shareView.toggleCard();
+      else if (key === "p") root.choosePicture();
+      else if (key === "z") shareView.cycleShape();
+      else if (key === "w") shareView.cyclePlace();
+      else if (key === "k") shareView.cycleTone();
+      else if (key === "x") shareView.removeCurrent();
+      else if (text === "+" || text === "=") shareView.zoomBy(1.1);
+      else if (text === "-" || text === "_") shareView.zoomBy(1 / 1.1);
       else if (key === "i") root.setMode("read");
       else if (key === "f") root.toggleFullscreen();
       return;
@@ -1113,6 +1240,65 @@ Panel {
     id: imageCopy
     onExited: function(code) { root.say(code === 0 ? "Verse card copied" : "wl-copy could not take the image") }
   }
+
+  Process {
+    id: picturesMake
+    property string target: ""
+    onExited: function(code) {
+      if (code !== 0) { root.say("Could not open the Pictures folder"); return; }
+      var target = picturesMake.target;
+      shareView.saveTo(target, function(saved) {
+        root.say(saved ? "Saved to " + target.replace(Quickshell.env("HOME"), "~") : "Could not save the card");
+      });
+    }
+  }
+
+  // Where the desktop keeps pictures; ~/Pictures when it does not say.
+  Process {
+    id: picturesProbe
+    command: ["xdg-user-dir", "PICTURES"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var dir = String(text || "").trim();
+        if (dir.charAt(0) === "/" && dir.replace(/\/+$/, "") !== Quickshell.env("HOME")) root.picturesDir = dir.replace(/\/+$/, "");
+      }
+    }
+  }
+
+  // Exit 1 is a chooser closed with nothing picked; 2 is one that never ran.
+  Process {
+    id: artChooser
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var lines = String(text || "").split("\n");
+        for (var i = 0; i < lines.length; i++) if (lines[i].trim() !== "") root.addPicture(lines[i]);
+      }
+    }
+    onExited: function(code) { if (code !== 0 && code !== 1) root.say("The file chooser could not be opened") }
+  }
+
+  // One picture into artDir: private (0700, files 0600), scaled down (2400 px
+  // on its long edge, and a smaller copy, 1080 px on its short one, that the
+  // card is read from and the strip shows), its metadata left behind. Every path is an argument, never part of the
+  // script. Exit 0 is a scaled copy and its smaller one; 10 is the file as it
+  // was, where there is no ImageMagick, and the card scales it as it draws;
+  // 1 is a file ImageMagick could not read as a picture.
+  Process {
+    id: artImport
+    readonly property string script:
+      'umask 077; src="$1"; dir="$2"; id="$3"; type="$4"; ' +
+      'mkdir -p "$dir" && chmod 700 "$dir" || exit 1; ' +
+      'if command -v magick >/dev/null 2>&1; then ' +
+      '  if magick "$src" -auto-orient -background "#14110e" -flatten -resize "2400x2400>" -strip -quality 90 "$dir/$id.jpg" && ' +
+      '    magick "$dir/$id.jpg" -resize "1080x1080^>" -quality 86 "$dir/$id.thumb.jpg"; ' +
+      '  then chmod 600 "$dir/$id.jpg" "$dir/$id.thumb.jpg"; exit 0; fi; ' +
+      '  rm -f "$dir/$id.jpg" "$dir/$id.thumb.jpg"; exit 1; ' +
+      'fi; ' +
+      'cp -- "$src" "$dir/$id.$type" && chmod 600 "$dir/$id.$type" && exit 10; exit 1'
+    onExited: function(code) { root.pictureAdded(code) }
+  }
+
+  Process { id: artRemove }
 
   FontLoader { id: literata; source: Qt.resolvedUrl("fonts/Literata.ttf") }
   FontLoader { id: literataItalic; source: Qt.resolvedUrl("fonts/Literata-Italic.ttf") }
@@ -1399,6 +1585,15 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               theme: theme
               quiet: true
+              // The language in its own name, then the translation, as the
+              // website's pill has them: "English · KJV", "Polski · UBG". In
+              // the card a long name gives way; the translation never does.
+              lead: {
+                var language = Model.languageMeta(Model.translationLanguage(root.translationId));
+                return language ? language.native : "";
+              }
+              leadFamily: theme.script ? theme.label : ""
+              leadWidth: root.fullscreen ? Style.space(220) : Style.space(104)
               text: Model.translationAbbrev(root.translationId)
               hint: ""
               current: root.menuOpen
@@ -1526,6 +1721,7 @@ Panel {
               anchors.topMargin: Style.space(root.fullscreen ? 40 : 26)
               anchors.bottomMargin: Style.space(root.fullscreen ? 18 : 8)
               theme: theme
+              wheelEnabled: !root.menuOpen && !root.typeOpen
               flow: root.flow
               chapterKey: root.book + ":" + root.chapter
               opener: root.chapter === Model.firstChapter(root.translation, root.book)
@@ -1632,8 +1828,18 @@ Panel {
               anchors.fill: parent
               theme: theme
               shared: root.shared
+              art: root.art
+              artDir: root.artDir
+              busy: root.artAdding !== null || root.artQueue.length > 0 || artChooser.running
               onImageRequested: root.copyShareImage()
               onTextRequested: root.copyShareText()
+              onSaveRequested: root.saveShareImage()
+              onChooseRequested: root.choosePicture()
+              onPictureDropped: function(path) { root.addPicture(path) }
+              onPictureRemoved: function(id) { root.removePicture(id) }
+              onPictureFailed: function(id) { root.removePicture(id); root.say("That picture could not be read") }
+              onArtEdited: function(changes) { root.setArt(changes) }
+              onLookEdited: function(id, look) { root.setPictureLook(id, look) }
             }
           }
 
@@ -1651,6 +1857,9 @@ Panel {
             anchors.fill: parent
             visible: root.menuOpen || root.typeOpen
             onClicked: { root.menuOpen = false; root.typeOpen = false; root.focusKeys(); }
+            // With a menu open the wheel is the menu's, wherever the pointer
+            // is: it never turns a page or sizes the text behind it.
+            onWheel: function(wheel) { wheel.accepted = true }
           }
 
           TranslationMenu {
@@ -1664,6 +1873,7 @@ Panel {
             anchors.top: parent.top
             anchors.topMargin: Style.space(6)
             theme: theme
+            maxHeight: parent.height - Style.space(18)
             currentId: root.translationId
             bookId: root.book
             bookName: Model.bookName(root.translation, root.book)
@@ -1875,7 +2085,7 @@ Panel {
                   if (root.mode === "library") return "type to filter  ·  a reference and ↵ goes straight there";
                   if (root.mode === "search") return "Tab this book or all  ·  ↵ open  ·  Esc back";
                   if (root.mode === "stats") return "j k scroll  ·  Esc back";
-                  if (root.mode === "share") return "↵ copy the image  ·  t copy the text  ·  Esc back";
+                  if (root.mode === "share") return "↵ copy the image  ·  s save  ·  a artwork  ·  p picture  ·  t text  ·  Esc back";
                   if (root.mode === "keys") return "Esc back";
                   return root.backLabel !== "" ? "Space next page  ·  ? keys"
                     : "Space next page  ·  j k verse  ·  c library  ·  / search  ·  ? keys";

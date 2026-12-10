@@ -28,7 +28,11 @@ Rectangle {
   border.color: theme.rule
 
   // Clicks on the menu itself go no further.
-  MouseArea { anchors.fill: parent }
+  // The wheel stops here too, so it never turns the page underneath.
+  MouseArea {
+    anchors.fill: parent
+    onWheel: function(wheel) { wheel.accepted = true }
+  }
 
   // A letter to press: the small A and the large one.
   component Letter: Rectangle {

@@ -6,7 +6,7 @@ A Bible reader in the Omarchy bar, ported from [bible-rs](https://github.com/mic
 
 ## On the web
 
-The same reader runs in a browser at **<https://bible.sybilsolutions.ai/>**, phone first: the verse-of-the-day splash, the library, search, the twelve languages, highlights, notes and bookmarks (kept in the browser, no account). It installs as an app: Settings offers “Install app” in Chrome, Edge and on Android, “Add to Home Screen” on an iPhone or iPad, and File → Add to Dock from Safari on a Mac. Installed, it opens on its own, keeps every chapter you have read for offline use, and says when a new version is ready. Nothing you read, mark or write leaves the device; anonymous, cookieless visit counts are kept with Cloudflare Web Analytics.
+The same reader runs in a browser at **<https://bible.sybilsolutions.ai/>**, phone first: the verse-of-the-day splash, the library, search, the thirteen languages, highlights, notes and bookmarks (kept in the browser, no account). It installs as an app: Settings offers “Install app” in Chrome, Edge and on Android, “Add to Home Screen” on an iPhone or iPad, and File → Add to Dock from Safari on a Mac. Installed, it opens on its own, keeps every chapter you have read for offline use, and says when a new version is ready. Nothing you read, mark or write leaves the device; anonymous, cookieless visit counts are kept with Cloudflare Web Analytics.
 
 Its source is [`web/`](web/); it loads this plugin's own `Model.js` and `Emergence.js`. `python3 tools/build_web.py` writes the deployable site to `web/dist/` (the translation files split per book), which is served from the root of its own domain by Cloudflare Pages. Two tools draw what is committed under `web/` and are run again only when their sources change: `tools/subset_fonts.py` (Literata in unicode-range slices; needs `fonttools` and `brotli`) and `tools/build_pwa_assets.py` (icons, shortcut icons and iOS startup images; needs `rsvg-convert`).
 
@@ -36,13 +36,14 @@ The plugin registers the IPC target `sero.bible`, so `omarchy-shell shell toggle
 - **Colours** — the reader wears the website's palette: warm paper and ink with a red accent, dark on a dark Omarchy theme and light on a light one. **Aa → Omarchy theme** (`o`) takes every tone from the Omarchy theme instead. Either way the quiet inks are held to a contrast floor.
 - **Library** — `c`, or a click on the title. Every book of the wider canon under Old Testament, Deuterocanon, New Testament, Pseudepigrapha and Gnostic Gospels, with a chapter grid beside it and a *Continue reading* list of the places you were last on top. Type to filter (`tob`, `1 cor`), or type a reference (`jn 3:16`) and press Enter. A book the open translation does not print says which one does, and opens in it.
 - **Translations** — KJV, WEB, BSB, ASV, YLT, DBY and WBS, all public domain. KJVA carries the KJV with the 1611 Apocrypha; APOC adds 3 and 4 Maccabees, the Letter of Jeremiah, Psalm 151, 1 Enoch and Jubilees; GNOS adds the eleven Gnostic Gospels at the end of the library. `t` goes to the next one in the language being read, `T` or the header pill lists them. Switching keeps the book, chapter and verse.
-- **Languages** — eleven more, one translation each: Chinese (和合本), Hindi, Spanish (Reina-Valera 1909), Arabic (Van Dyck), French (Louis Segond), Bengali, Portuguese (Bíblia Livre), Russian (Synodal), Indonesian, Urdu and German (Luther 1912). The header pill, or `L`, opens the list of languages beside the translations; choosing one opens it at the same book, chapter and verse. Each script is set in a serif of its own (Noto Serif CJK, Devanagari and Bengali, Noto Naskh Arabic, Noto Nastaliq Urdu, when installed) with the leading it needs, and Arabic and Urdu read right to left: numbers hang on the right and a spread opens from the right-hand page.
+- **Languages** — twelve more, one translation each: Chinese (和合本), Hindi, Spanish (Reina-Valera 1909), Arabic (Van Dyck), French (Louis Segond), Bengali, Portuguese (Bíblia Livre), Russian (Synodal), Indonesian, Urdu, German (Luther 1912) and Polish (Uwspółcześniona Biblia Gdańska). The header pill, or `L`, opens the list of languages beside the translations; choosing one opens it at the same book, chapter and verse. Each script is set in a serif of its own (Noto Serif CJK, Devanagari and Bengali, Noto Naskh Arabic, Noto Nastaliq Urdu, when installed) with the leading it needs, and Arabic and Urdu read right to left: numbers hang on the right and a spread opens from the right-hand page.
 - **Verse of the day** — the first time the panel opens on a new local date it opens on a splash: the verse set large with its reference, the translation and the date, a slow simulation (fireflies, a flock, or motes of dust; `←` `→` or `1`–`3` change it) in the theme's colours behind, and **Enter** (`↵`), **Read in context** (`c`) and **Another verse** (`a`). The simulation only runs while the splash is on show, and is a single still frame when animations are turned off. It never moves your place: dismissing it leaves you where you stopped reading, and only *Read in context* goes to the passage (Backspace comes back). The same day always gives the same verse; *Another verse* draws a new one and that choice is kept for the day. The star in the header, or `d`, shows it again at any time.
 - **Search** — `/` searches the whole translation as you type, or only the open book (Tab). Every word must appear; `"exact phrase"` and `-excluded` work. Results show a snippet and jump to the verse.
 - **Jump** — `g` accepts references with fuzzy book names: `jn 3:16`, `Rom 8`, `1co13`, even `revalation 21`. Backspace returns to where you were.
 - **Study** — six highlight colours, bookmarks, and a note per verse. Copy puts the verse and reference on the clipboard.
 - **Activity** — a twenty-week reading grid with chapters, active days, streak and this week. Private: dates, chapter references and counts stay in a local file, with no network calls.
-- **Share** — `i` opens a verse card: the passage typeset on a 900×1200 card with its reference and translation. Enter (or **Copy image**) puts the PNG on the clipboard to paste anywhere; `t` (or **Copy text**) copies the verse with its reference. Cards are drawn locally in `~/.cache/omarchy-bible/`, and nothing is uploaded.
+- **Share** — `i` opens a verse card: the passage typeset on a 900×1200 card with its reference and translation. Enter (or **Copy image**) puts the PNG on the clipboard to paste anywhere, `s` (or **Save**) writes it to your Pictures folder, and `t` (or **Copy text**) copies the verse with its reference. Cards are drawn locally in `~/.cache/omarchy-bible/`, and nothing is uploaded.
+- **Artwork** — `a` in the share view trades the dark card for one set over a picture of your own, a painting or a photograph: **Choose picture** (`p`, the desktop's file chooser) or drop an image file on the view. The verse is set in Cormorant Garamond italic, justified, in the quotation marks of its language, with the reference small beneath it and the dove in a corner; Arabic and Urdu run right to left, and Chinese, Hindi and Bengali keep their own faces. Drag the picture to place it and turn the wheel (or `+` `-`) to bring it nearer; choose where the words sit (`w`: auto, top, middle, bottom), their ink (`k`: auto, light, dark) and the shape (`z`: portrait 900×1200, square 900×900, story 900×1600). The picture is read under the words and given only the veil it needs there: a soft darkening or lightening under the lines, never a box. Your pictures are copied, scaled to 2400 px, into `~/.local/state/omarchy/sero.bible/art/` with their metadata left behind, shown as a strip to pick from (`←` `→`), and removed with `x`; the originals are never touched.
 - **Full screen** — `f` or the header button fills the screen (up to the bar) and, when it is wide enough, opens the chapter as a two-page spread. The reader remembers which size you left it in.
 - **Never in the way** — the top right of the header always has a minimize button that hides the panel at once; the bar mark brings it back as you left it. In full screen there are two more: back to the card, and close (which also comes back as the card). Esc steps back one thing at a time and then closes.
 - **Remembered** — translation, place, highlights, bookmarks, notes, red-letter choice, text size, colours, recent books and card-or-full-screen live in `~/.local/state/omarchy/bible.json`; the day's verse in `bible-daily.json` beside it. Nothing is written until the panel has been opened.
@@ -86,7 +87,7 @@ This is a companion panel, not a replacement for bible-rs. It keeps the reader, 
 | `?` | Keys |
 | `Esc` | Back one step: a note, a menu, a view, full screen to the card, then close |
 
-On the verse-of-the-day card, Enter reads the verse in context, `a` draws another and Esc dismisses it. In the share view, Enter copies the card image and `t` its text.
+On the verse-of-the-day card, Enter reads the verse in context, `a` draws another and Esc dismisses it. In the share view, Enter copies the card image, `s` saves it to Pictures and `t` copies its text; `a` trades the dark card for the artwork one, `p` chooses a picture, `←` `→` go through your pictures and `x` removes the one in hand, `z` changes the shape, `w` where the words sit, `k` their ink, and `+` `-` bring the picture nearer or back.
 
 With the mouse: the wheel and the page edges turn pages, `Ctrl` with the wheel (or a pinch on the touchpad) sizes the text, a click selects a verse (and brings up the highlighters, bookmark, note, copy and share), a double click copies it, and the links in the footer go to the previous and next chapter. Middle-clicking the bar mark copies the current reference.
 
@@ -106,11 +107,11 @@ It never records verse text, notes, searches, translation choices, account IDs, 
 omarchy plugin remove sero.bible
 ```
 
-The plugin writes only `bible.json`, `bible-activity.json` and `bible-daily.json` in `~/.local/state/omarchy/sero.bible/`, and share cards in `~/.cache/omarchy-bible/`. Both directories are private to you (mode 0700, files 0600); a version before 2.0 kept the three files directly in `~/.local/state/omarchy/`, and the first start of 2.0 moves them. Remove those directories too if you want to forget highlights, notes, bookmarks and reading history.
+The plugin writes only `bible.json`, `bible-activity.json` and `bible-daily.json` in `~/.local/state/omarchy/sero.bible/`, the pictures you chose for artwork cards in `art/` beside them, and share cards in `~/.cache/omarchy-bible/` (and in your Pictures folder, when you save one). Both directories are private to you (mode 0700, files 0600); a version before 2.0 kept the three files directly in `~/.local/state/omarchy/`, and the first start of 2.0 moves them. Remove those directories too if you want to forget highlights, notes, bookmarks and reading history.
 
 ## Dependencies
 
-None at runtime. Everything the panel reads is committed: the ten translation JSON files, Literata, and the QML. `python3` with `zstandard` plus `curl` are only needed to rebuild the text from bible-rs's `.bbl` sources.
+None at runtime. Everything the panel reads is committed: the ten translation JSON files, Literata, Cormorant Garamond, and the QML. The artwork card scales the pictures you add with ImageMagick's `magick` where it is present (without it a picture is copied as it is and scaled as it is drawn), and asks for them with Omarchy's own `omarchy-file-select`. `python3` with `zstandard` plus `curl` are only needed to rebuild the text from bible-rs's `.bbl` sources.
 
 ## Data
 
@@ -128,7 +129,7 @@ tools/fetch_extras.sh    # KJVA, Brenton and Charles
 tools/fetch_gnostic.sh   # the Gnostic Gospels
 ```
 
-The generated files are committed so installing the plugin needs no Python, Rust or network. See [LICENSES.md](LICENSES.md) for every translation notice and the Literata OFL.
+The generated files are committed so installing the plugin needs no Python, Rust or network. See [LICENSES.md](LICENSES.md) for every translation notice and the Literata and Cormorant Garamond OFL.
 
 ## Canon
 
@@ -154,7 +155,10 @@ Daystar.qml          the glyph of the verse of the day
 Dove.qml             the app's mark: the dove
 SearchView.qml       search
 ActivityView.qml     reading activity and the tracking switch
-ShareView.qml        verse card preview; ShareCard.qml is the card that is saved
+ShareView.qml        the share page: the card, what it is made of, and the ways to take it
+ShareCard.qml        the dark card
+ArtCard.qml          the artwork card: the verse over a picture of your own
+ArtCard.js           how it is set and kept readable (the website's web/app/share.js)
 KeysView.qml         the key table
 TranslationMenu.qml  translation list
 TypeMenu.qml         the Aa popover: text size and colours
@@ -163,11 +167,11 @@ Caps.qml, Pill.qml   small-caps label and header pill
 Model.js             canon, reference parser, chapter flow and pagination, library rows, search, state migration
 spacer.png           one transparent pixel that pads the verse-number column
 data/*.json          ten translations, all public domain
-fonts/               Literata (OFL)
+fonts/               Literata, and Cormorant Garamond for the artwork card (both OFL)
 test/                node --test test/
 tools/               source fetch and .bbl / USFM / Markdown → JSON converters
 ```
 
 ## License
 
-MIT for the plugin code. Scripture is public domain as stated in [LICENSES.md](LICENSES.md); Literata is OFL.
+MIT for the plugin code. Scripture is public domain as stated in [LICENSES.md](LICENSES.md); Literata and Cormorant Garamond are OFL.

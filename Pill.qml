@@ -1,7 +1,8 @@
 import QtQuick
 import qs.Commons
 
-// A quiet text button: a label, an optional key hint, and one of three looks.
+// A quiet text button: a label, an optional lead before it and key hint after
+// it, and one of three looks.
 // `primary` fills with the accent wash, `current` marks the chosen one of a
 // set, and `cursor` draws the keyboard cursor so the focused action is never
 // a guess.
@@ -11,6 +12,9 @@ Rectangle {
   required property Theme theme
   property string text: ""
   property string hint: ""
+  property string lead: ""
+  property string leadFamily: ""
+  property int leadWidth: 0
   property string icon: ""
   property bool primary: false
   property bool current: false
@@ -42,6 +46,30 @@ Rectangle {
       textFormat: Text.PlainText
       text: pill.icon
       color: pill.current || pill.primary ? pill.theme.accent : pill.theme.soft
+      font.family: pill.theme.ui
+      font.pixelSize: pill.textSize
+    }
+
+    // What comes before the label and yields to it: cut short where there is
+    // no room, so the label itself never is.
+    Text {
+      visible: pill.lead !== ""
+      anchors.verticalCenter: parent.verticalCenter
+      width: pill.leadWidth > 0 ? Math.min(implicitWidth, pill.leadWidth) : implicitWidth
+      textFormat: Text.PlainText
+      text: pill.lead
+      color: pill.current || pill.primary ? pill.theme.accent : pill.theme.strong
+      font.family: pill.leadFamily !== "" ? pill.leadFamily : pill.theme.ui
+      font.pixelSize: pill.textSize
+      elide: Text.ElideRight
+    }
+
+    Text {
+      visible: pill.lead !== ""
+      anchors.verticalCenter: parent.verticalCenter
+      textFormat: Text.PlainText
+      text: "·"
+      color: pill.theme.faint
       font.family: pill.theme.ui
       font.pixelSize: pill.textSize
     }

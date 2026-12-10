@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs.Commons
+import qs.Ui
 import "Model.js" as Model
 
 // The languages, each under its own name, and beside them the translations
@@ -101,14 +102,69 @@ Rectangle {
   readonly property int listWidth: Style.space(318)
 
   width: languagesWidth + listWidth + Style.space(17)
-  height: Math.max(tongues.implicitHeight, column.implicitHeight) + Style.space(16)
+  // The room there is for it. Past that, each list scrolls on its own.
+  property int maxHeight: 100000
+  height: Math.min(maxHeight, Math.max(tongues.implicitHeight, column.implicitHeight) + Style.space(16))
+
+  // Keeps the row the keyboard is on in sight.
+  function reveal() {
+    var row = Style.space(28), top = Style.space(30) + menu.languageCursor * row;
+    tonguesView.show(top, row);
+    for (var i = 0; i < entryRows.count; i++) {
+      var item = entryRows.itemAt(i);
+      if (item && !item.modelData.divider && item.modelData.id === menu.ids[menu.cursor]) { columnView.show(item.y, item.height); break; }
+    }
+  }
+  onCursorChanged: Qt.callLater(menu.reveal)
+  onLanguageCursorChanged: { columnView.contentY = 0; Qt.callLater(menu.reveal); }
+  onHeightChanged: Qt.callLater(menu.reveal)
+  onVisibleChanged: if (visible) Qt.callLater(menu.reveal)
+
+  // One of the two lists: as tall as the menu, and scrolled by the wheel
+  // when it is longer.
+  component List: Flickable {
+    id: list
+    y: Style.space(8)
+    height: menu.height - Style.space(16)
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
+    flickableDirection: Flickable.VerticalFlick
+    interactive: contentHeight > height
+
+    function show(top, tall) {
+      if (contentHeight <= height) { contentY = 0; return; }
+      var from = top - Style.space(30), to = top + tall + Style.space(6);
+      if (from < contentY) contentY = Math.max(0, from);
+      else if (to > contentY + height) contentY = Math.min(contentHeight - height, to - height);
+    }
+
+    WheelScroll { flickable: list; stepHeight: Style.space(28) }
+
+    // Where the list is, when there is more of it than shows.
+    Rectangle {
+      parent: list
+      visible: list.contentHeight > list.height
+      anchors.right: parent.right
+      width: Math.max(2, Style.space(2))
+      radius: width / 2
+      y: list.height * list.contentY / list.contentHeight
+      height: list.height * list.height / list.contentHeight
+      color: menu.theme.faint
+      opacity: 0.6
+    }
+  }
   radius: Style.cornerRadius
   color: theme.raised
   border.width: Math.max(1, Style.spacing.hairline)
   border.color: theme.rule
 
-  // Clicks on the menu itself go no further.
-  MouseArea { anchors.fill: parent }
+  // Clicks on the menu itself go no further, and neither does the wheel: it
+  // scrolls a list here or nothing, never the page underneath.
+  MouseArea {
+    anchors.fill: parent
+    acceptedButtons: Qt.AllButtons
+    onWheel: function(wheel) { wheel.accepted = true }
+  }
 
   component Heading: Item {
     property alias text: label.text
@@ -129,10 +185,14 @@ Rectangle {
   }
 
   // ---- Languages ---------------------------------------------------------
+  List {
+    id: tonguesView
+    x: Style.space(8)
+    width: menu.languagesWidth
+    contentHeight: tongues.implicitHeight
+
   Column {
     id: tongues
-    x: Style.space(8)
-    y: Style.space(8)
     width: menu.languagesWidth
 
     Heading { text: "Language" }
@@ -201,8 +261,10 @@ Rectangle {
     }
   }
 
+  }
+
   Rectangle {
-    x: tongues.x + tongues.width + Style.space(4)
+    x: tonguesView.x + tonguesView.width + Style.space(4)
     y: Style.space(12)
     width: Math.max(1, Style.spacing.hairline)
     height: parent.height - Style.space(24)
@@ -210,10 +272,14 @@ Rectangle {
   }
 
   // ---- The translations in that language ---------------------------------
+  List {
+    id: columnView
+    x: tonguesView.x + tonguesView.width + Style.space(9)
+    width: menu.listWidth - Style.space(8)
+    contentHeight: column.implicitHeight
+
   Column {
     id: column
-    x: tongues.x + tongues.width + Style.space(9)
-    y: Style.space(8)
     width: menu.listWidth - Style.space(8)
 
     Heading {
@@ -223,6 +289,7 @@ Rectangle {
     }
 
     Repeater {
+      id: entryRows
       model: menu.entries
 
       Item {
@@ -325,5 +392,6 @@ Rectangle {
         }
       }
     }
+  }
   }
 }
